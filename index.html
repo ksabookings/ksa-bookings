@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Krishna Shri Auto - Bookings</title>
+<style>
+  :root { --b:#d0d5dd; --p:#1d4ed8; --t:#101828; --m:#667085; --bg:#f2f4f7; --er:#b42318; --ok:#067647; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--t); font-size:16px; }
+  header { background:#fff; border-bottom:1px solid var(--b); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; position:sticky; top:0; z-index:5; }
+  header b { font-size:16px; }
+  .wrap { max-width:780px; margin:0 auto; padding:12px; }
+  .card { background:#fff; border:1px solid var(--b); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card h3 { margin:0 0 12px; font-size:17px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .full { grid-column:1 / -1; }
+  label.l { display:block; font-size:13px; color:var(--m); margin-bottom:4px; }
+  .req::after { content:" *"; color:var(--er); }
+  input, select, textarea { width:100%; padding:11px 10px; border:1px solid var(--b); border-radius:8px; font-size:16px; background:#fff; color:var(--t); font-family:inherit; }
+  input[readonly] { background:#f2f4f7; }
+  input.bad, select.bad, textarea.bad { border-color:var(--er); }
+  button { padding:12px 16px; border-radius:8px; border:1px solid var(--b); background:#fff; font-size:16px; color:var(--t); cursor:pointer; }
+  button.primary { background:var(--p); border-color:var(--p); color:#fff; }
+  button.danger { background:var(--er); border-color:var(--er); color:#fff; }
+  button:disabled { opacity:.6; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .big { font-size:22px; font-weight:600; }
+  .note { font-size:13px; color:var(--m); margin-top:4px; }
+  .err { color:var(--er); font-size:14px; white-space:pre-line; }
+  .ok { color:var(--ok); }
+  .hide { display:none !important; }
+  .chips label { display:inline-flex; align-items:center; gap:6px; font-size:15px; margin:0 16px 10px 0; }
+  .chips input { width:auto; transform:scale(1.3); }
+  .pay { display:grid; grid-template-columns:1.1fr 1.2fr 1fr 1.2fr 44px; gap:6px; margin-bottom:8px; }
+  .pay button { padding:8px; }
+  a { color:var(--p); }
+  .slip { background:#fff; padding:18px; border:1px solid var(--b); border-radius:12px; }
+  .slip h2 { margin:0; font-size:20px; text-align:center; }
+  .slip .sub { text-align:center; color:var(--m); margin:2px 0 12px; font-size:14px; }
+  .slip table { width:100%; border-collapse:collapse; font-size:14px; margin-bottom:10px; }
+  .slip td { border:1px solid #98a2b3; padding:5px 7px; vertical-align:top; }
+  .slip td.k { width:34%; color:#344054; background:#f9fafb; }
+  .slip .sec { font-weight:600; background:#eaecf0; }
+  .slip .sign { display:flex; justify-content:space-between; margin-top:36px; font-size:14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+  .kpi { background:#fff; border:1px solid var(--b); border-radius:12px; padding:12px; }
+  .kpi .k { font-size:13px; color:var(--m); } .kpi .v { font-size:22px; font-weight:600; margin-top:2px; } .kpi .s { font-size:12px; color:var(--m); }
+  .bar { display:grid; grid-template-columns:minmax(90px,38%) 1fr auto; gap:8px; align-items:center; font-size:14px; margin-bottom:6px; }
+  .bar .t { height:12px; background:#eef2ff; border-radius:6px; overflow:hidden; } .bar .t i { display:block; height:100%; background:var(--p); border-radius:6px; }
+  .trend { display:flex; align-items:flex-end; gap:2px; height:120px; border-bottom:1px solid var(--b); }
+  .trend div { flex:1; background:var(--p); border-radius:3px 3px 0 0; min-height:1px; position:relative; }
+  .tbl { width:100%; border-collapse:collapse; font-size:14px; } .tbl td, .tbl th { padding:6px 4px; border-bottom:1px solid var(--b); text-align:left; } .tbl .r { text-align:right; }
+  #dRange button.on { background:var(--p); color:#fff; border-color:var(--p); }
+  .neg { color:var(--er); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } .pay { grid-template-columns:1fr 1fr; } }
+  @media print {
+    header, .noprint { display:none !important; }
+    body { background:#fff; }
+    .wrap { max-width:none; padding:0; }
+    .slip { border:none; padding:0; }
+  }
+</style>
+</head>
+<body>
+<header class="noprint">
+  <b id="biz">Bookings</b>
+  <span id="who" class="note"></span>
+</header>
+
+<div class="wrap">
+
+  <div id="loading" class="card">Loading…</div>
+
+  <!-- ================= LOGIN ================= -->
+  <div id="vLogin" class="card hide">
+    <h3>Salesperson login</h3>
+    <label class="l">Your PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')login()">
+    <p id="loginErr" class="err"></p>
+    <div class="row">
+      <button class="primary" onclick="login()">Log in</button>
+      <button onclick="openCancel()">Cancel a booking (manager)</button>
+      <button onclick="openDash()">Owner dashboard</button>
+    </div>
+  </div>
+
+  <!-- ================= BOOKING FORM ================= -->
+  <div id="vForm" class="hide">
+
+    <div class="card">
+      <h3>Vehicle</h3>
+      <div class="grid">
+        <div class="full">
+          <label class="l req">Chassis number</label>
+          <input id="chassis" maxlength="17" autocapitalize="characters" autocomplete="off" oninput="onChassis()">
+          <div id="chassisMsg" class="note"></div>
+        </div>
+        <div><label class="l">Company</label><input id="company" readonly></div>
+        <div><label class="l req">Dealer</label><select id="dealer"></select></div>
+        <div><label class="l req">Model</label><select id="model" onchange="onModel()"></select></div>
+        <div><label class="l">Colour</label><select id="colour"></select></div>
+        <div><label class="l">Engine number</label><input id="engine" autocapitalize="characters"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Customer</h3>
+      <div class="grid">
+        <div><label class="l">A/c No.</label><input id="acPreview" readonly></div>
+        <div><label class="l req">Booking date</label><input id="bookingDate" type="date"></div>
+        <div class="full"><label class="l req">Customer name</label><input id="name"></div>
+        <div><label class="l req">Relation</label>
+          <select id="relation"><option></option><option>S/o</option><option>W/o</option><option>D/o</option></select></div>
+        <div><label class="l req">Father / husband name</label><input id="father"></div>
+        <div><label class="l">Date of birth</label><input id="dob" type="date"></div>
+        <div><label class="l">Lead source</label><select id="leadSource"></select></div>
+        <div class="full"><label class="l req">Address</label><textarea id="address" rows="2"></textarea></div>
+        <div><label class="l">Location</label><input id="location"></div>
+        <div><label class="l req">Mobile</label><input id="mobile" inputmode="numeric" maxlength="10"></div>
+        <div><label class="l">Reference mobile</label><input id="refMobile" inputmode="numeric" maxlength="10"></div>
+        <div><label class="l">Occupation</label><select id="occupation"></select></div>
+        <div><label class="l">House</label>
+          <select id="house" onchange="toggle()"><option></option><option>Own House</option><option>Rented</option></select></div>
+        <div id="rentBox" class="hide">
+          <label class="l">Rent agreement / proof</label>
+          <input id="rentFile" type="file" accept="image/*,application/pdf">
+          <div class="note">Photo or PDF</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Price</h3>
+      <div class="grid">
+        <div><label class="l">Ex-showroom</label><input id="ex" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">RTO charges</label><input id="rto" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">Insurance</label><input id="ins" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">P/Tax / other charges</label><input id="ptax" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">Accessories</label><input id="acc" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">Discount</label><input id="discount" inputmode="decimal" oninput="calc()"></div>
+        <div class="full chips">
+          <label><input type="checkbox" id="hypTick" onchange="calc()"> HYP charge (₹<span id="hypAmt"></span>)</label>
+          <label><input type="checkbox" id="rcTick" onchange="calc()"> RC charge (₹<span id="rcAmt"></span>)</label>
+        </div>
+        <div class="full">
+          <label class="l">On-road price (ORP)</label>
+          <div class="big" id="orpOut">₹0</div>
+          <div class="note" id="priceNote"></div>
+        </div>
+        <div class="full"><label class="l req">Purchase type</label>
+          <select id="purchaseType" onchange="toggle()"><option></option><option>Finance</option><option>Cash</option></select></div>
+      </div>
+    </div>
+
+    <div class="card hide" id="finBox">
+      <h3>Finance</h3>
+      <div class="grid">
+        <div><label class="l req">Financer (HYP)</label><select id="financer"></select></div>
+        <div><label class="l">HYP state (STA.)</label><input id="hypState"></div>
+        <div><label class="l">EMI amount</label><input id="emiAmount" inputmode="decimal"></div>
+        <div><label class="l">EMI tenure (months)</label><select id="emiTenure"></select></div>
+        <div><label class="l">ROI (%)</label><input id="roi" inputmode="decimal"></div>
+        <div><label class="l">Disbursement amount</label><input id="disbAmount" inputmode="decimal"></div>
+        <div><label class="l">Disbursement date</label><input id="disbDate" type="date"></div>
+        <div><label class="l">OPF</label><input id="opf"></div>
+        <div><label class="l">CIBIL score</label><input id="cibil" inputmode="numeric" maxlength="3"></div>
+        <div><label class="l">Finance executive</label><input id="finExec"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Payments received</h3>
+      <div class="pay note" style="margin-bottom:4px"><span>Amount</span><span>Mode</span><span>Receipt no.</span><span>Date</span><span></span></div>
+      <div id="pays"></div>
+      <button id="addPayBtn" onclick="addPay()">+ Add payment</button>
+      <div style="margin-top:12px"><label class="l">Total received</label><div class="big" id="payTotal">₹0</div></div>
+      <div class="grid" style="margin-top:12px">
+        <div><label class="l">Balance due</label><input id="balanceDue" inputmode="decimal"></div>
+        <div><label class="l">Balance due date</label><input id="balanceDueDate" type="date"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Exchange vehicle</h3>
+      <div class="grid">
+        <div><label class="l">Exchange?</label>
+          <select id="exchange" onchange="toggle()"><option>No</option><option>Yes</option></select></div>
+      </div>
+      <div id="exBox" class="grid hide" style="margin-top:12px">
+        <div><label class="l">Old vehicle model</label><input id="exVehicle"></div>
+        <div><label class="l">Year</label><input id="exYear" inputmode="numeric" maxlength="4"></div>
+        <div><label class="l">RC number</label><input id="exRc" autocapitalize="characters"></div>
+        <div><label class="l req">Exchanger</label><select id="exchanger"></select></div>
+        <div><label class="l req">Exchange amount</label><input id="exAmount" inputmode="decimal"></div>
+        <div class="full"><label class="l">Documents received</label><div class="chips" id="exDocs"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Delivery and remarks</h3>
+      <div class="grid">
+        <div class="full"><label class="l">Kit given</label><div class="chips" id="kit"></div></div>
+        <div><label class="l">Reg. no.</label><input id="regNo" autocapitalize="characters"></div>
+        <div><label class="l">RC given date</label><input id="rcDate" type="date"></div>
+        <div><label class="l">RTO tax paid</label><input id="rtoTaxPaid" inputmode="decimal"></div>
+        <div><label class="l">DP cheque</label><input id="dpCheque"></div>
+        <div class="full"><label class="l">Remarks</label><textarea id="remarks" rows="2"></textarea></div>
+      </div>
+    </div>
+
+    <p id="formErr" class="err"></p>
+    <button class="primary" id="saveBtn" onclick="save()" style="width:100%">Save booking</button>
+    <p class="row" style="margin-top:14px">
+      <button onclick="openCancel()">Cancel a booking (manager)</button>
+    </p>
+  </div>
+
+  <!-- ================= SLIP ================= -->
+  <div id="vSlip" class="hide">
+    <div class="row noprint" style="margin-bottom:12px">
+      <button class="primary" onclick="window.print()">Print</button>
+      <button onclick="newBooking()">New booking</button>
+    </div>
+    <div class="slip" id="slipBody"></div>
+  </div>
+
+  <!-- ================= CANCEL ================= -->
+  <div id="vCancel" class="hide">
+    <div class="card noprint">
+      <h3>Cancel a booking</h3>
+      <div class="grid">
+        <div><label class="l req">Manager PIN</label><input id="mpin" type="password" inputmode="numeric" autocomplete="off"></div>
+        <div><label class="l req">A/c No.</label><input id="cAc" inputmode="numeric"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="findB()">Find booking</button>
+        <button onclick="closeCancel()">Back</button>
+      </div>
+      <p id="cErr" class="err"></p>
+      <div id="cBox" class="hide">
+        <div id="cInfo" style="margin:8px 0 12px"></div>
+        <div class="grid">
+          <div><label class="l req">Reason</label><select id="cReason"></select></div>
+          <div class="full"><label class="l">Remarks</label><textarea id="cRemarks" rows="2"></textarea></div>
+        </div>
+        <button class="danger" id="cBtn" onclick="doCancel()" style="margin-top:12px">Cancel this booking</button>
+      </div>
+    </div>
+    <div id="cDone" class="hide">
+      <div class="row noprint" style="margin-bottom:12px">
+        <button class="primary" onclick="window.print()">Print</button>
+        <button onclick="openCancel()">Cancel another</button>
+        <button onclick="closeCancel()">Back</button>
+      </div>
+      <div class="slip" id="cSlip"></div>
+    </div>
+  </div>
+
+  <!-- ================= OWNER DASHBOARD ================= -->
+  <div id="vDash" class="hide">
+    <div id="dLogin" class="card">
+      <h3>Owner dashboard</h3>
+      <label class="l">Owner PIN</label>
+      <input id="opin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')dashLogin()">
+      <p id="dErr" class="err"></p>
+      <div class="row"><button class="primary" onclick="dashLogin()">Open dashboard</button><button onclick="show('vLogin')">Back</button></div>
+    </div>
+    <div id="dBody" class="hide">
+      <div class="card">
+        <div class="row" id="dRange">
+          <button data-r="today" onclick="setRange('today')">Today</button>
+          <button data-r="yday" onclick="setRange('yday')">Yesterday</button>
+          <button data-r="week" onclick="setRange('week')">7 days</button>
+          <button data-r="month" onclick="setRange('month')">This month</button>
+          <button data-r="last" onclick="setRange('last')">Last month</button>
+        </div>
+        <div class="grid" style="margin-top:10px">
+          <div><label class="l">From</label><input id="dFrom" type="date" onchange="loadDash()"></div>
+          <div><label class="l">To</label><input id="dTo" type="date" onchange="loadDash()"></div>
+        </div>
+        <div class="note" id="dUpd"></div>
+      </div>
+      <div class="kpis" id="dKpi"></div>
+      <div class="card"><h3>Bookings per day</h3><div id="dTrend" class="trend"></div></div>
+      <div class="card"><h3>By company</h3><div id="dCompany"></div></div>
+      <div class="card"><h3>Top models</h3><div id="dModel"></div></div>
+      <div class="card"><h3>By salesperson</h3><div id="dSales"></div></div>
+      <div class="card"><h3>By dealer</h3><div id="dDealer"></div></div>
+      <div class="card"><h3>By financer</h3><div id="dFin"></div></div>
+      <div class="card"><h3>Balance due from customers</h3><div id="dDues"></div></div>
+      <div class="card"><h3>Latest bookings</h3><div id="dRecent"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let INIT = null, PIN = '', WHO = '', cArmed = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isNaN(x) ? 0 : x; };
+const rupee = n => (n < 0 ? '−₹' : '₹') + Math.abs(Math.round(n)).toLocaleString('en-IN');
+const L = k => (INIT.lists && INIT.lists[k]) || [];
+const todayIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const dmy = iso => iso ? iso.split('-').reverse().join('-') : '';
+const VIEWS = ['loading', 'vLogin', 'vForm', 'vSlip', 'vCancel', 'vDash'];
+
+// ===== ONE SETTING FOR THE GITHUB COPY: paste your Web app URL (ends in /exec) between the quotes =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbzi-fe4iNTD_uMK38RdfKbJZHwBhNUBAXjV_jL_IC75QIN4YmvqHYhQ8B8F2dtHV-mgag/exec';
+// ==========================================================================================================
+const IN_GOOGLE = typeof google !== 'undefined' && google.script && google.script.run;
+
+function call(fn) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  if (IN_GOOGLE) {
+    return new Promise((res, rej) => {
+      const r = google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e instanceof Error ? e : new Error(String(e))));
+      r[fn].apply(r, args);
+    });
+  }
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL)) {
+    return Promise.reject(new Error('App link not set. Paste the Web app URL into API_URL in index.html.'));
+  }
+  return fetch(API_URL, {
+    method: 'POST', redirect: 'follow', credentials: 'omit',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn: fn, args: args })
+  }).then(r => {
+    if (!r.ok) throw new Error('Could not reach the server (' + r.status + '). Check the internet and try again.');
+    return r.json();
+  }).then(j => {
+    if (!j.ok) throw new Error(j.error);
+    return j.data;
+  }, e => { throw new Error(e && e.message && /Failed to fetch|NetworkError|Load failed/.test(e.message) ? 'No internet connection, or the server did not answer. Try again.' : errMsg(e)); });
+}
+function show(v) { VIEWS.forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
+function fill(id, arr, blank) {
+  $(id).innerHTML = (blank === false ? '' : '<option></option>') + arr.map(v => '<option>' + esc(v) + '</option>').join('');
+}
+function chips(id, items) {
+  $(id).innerHTML = items.map(v => '<label><input type="checkbox" value="' + esc(v) + '"> ' + esc(v) + '</label>').join('');
+}
+function ticked(id) { return Array.prototype.slice.call($(id).querySelectorAll('input:checked')).map(i => i.value); }
+function errMsg(e) { return String((e && e.message) || e).replace(/^Exception:\s*/, ''); }
+
+window.onload = async () => {
+  try {
+    INIT = await call('getInit');
+    $('biz').textContent = INIT.business || 'Bookings';
+    show('vLogin');
+    if (IN_GOOGLE) {
+      try { google.script.url.getLocation(loc => { if ((loc.parameter || {}).view === 'dashboard') openDash(); }); } catch (e) {}
+    } else if (new URLSearchParams(location.search).get('view') === 'dashboard') {
+      openDash();
+    }
+  } catch (e) { $('loading').textContent = 'Could not load: ' + errMsg(e); }
+};
+
+/* ---------- login ---------- */
+async function login() {
+  $('loginErr').textContent = '';
+  try {
+    WHO = await call('verifyPin', $('pin').value);
+    PIN = $('pin').value;
+    $('pin').value = '';
+    $('who').innerHTML = esc(WHO) + ' · <a href="#" onclick="logout();return false">Log out</a>';
+    await newBooking();
+  } catch (e) { $('loginErr').textContent = errMsg(e); }
+}
+function logout() { PIN = ''; WHO = ''; $('who').textContent = ''; show('vLogin'); }
+
+/* ---------- form ---------- */
+async function newBooking() {
+  try { INIT = await call('getInit'); } catch (e) {}
+  if (!PIN) { show('vLogin'); return; }
+  document.querySelectorAll('#vForm input, #vForm textarea').forEach(i => {
+    if (i.type === 'checkbox') i.checked = false; else i.value = '';
+    i.classList.remove('bad');
+  });
+  document.querySelectorAll('#vForm select').forEach(s => s.classList.remove('bad'));
+  fill('dealer', []); fill('model', []);
+  fill('colour', L('Colour')); fill('leadSource', L('Lead Source')); fill('occupation', L('Occupation'));
+  fill('financer', L('Financer')); fill('emiTenure', L('EMI Tenure')); fill('exchanger', L('Exchanger'));
+  chips('kit', L('Kit Items')); chips('exDocs', L('Exchange Documents'));
+  ['relation', 'house', 'purchaseType'].forEach(id => { $(id).value = ''; });
+  $('exchange').value = 'No';
+  $('acPreview').value = INIT.nextAc ? 'Next: ' + INIT.nextAc + ' (final on save)' : 'Given on save';
+  $('bookingDate').value = todayIso();
+  $('location').value = 'Indore';
+  $('hypAmt').textContent = INIT.hyp; $('rcAmt').textContent = INIT.rc;
+  $('chassisMsg').textContent = ''; $('priceNote').textContent = ''; $('formErr').textContent = '';
+  $('pays').innerHTML = ''; addPay();
+  $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save booking';
+  toggle(); calc();
+  show('vForm');
+}
+
+function longest(list, v) {
+  return list.filter(x => x.prefix && v.indexOf(x.prefix) === 0)
+             .sort((a, b) => b.prefix.length - a.prefix.length)[0];
+}
+
+function onChassis() {
+  const v = $('chassis').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  $('chassis').value = v;
+  const hit = longest(INIT.companies, v);
+  const company = hit ? hit.company : '';
+  if (company !== $('company').value) {
+    $('company').value = company;
+    const dealers = INIT.dealers.filter(d => d.company === company).map(d => d.dealer);
+    fill('dealer', dealers);
+    if (dealers.length === 1) $('dealer').value = dealers[0];
+    fill('model', INIT.prices.filter(p => p.company === company).map(p => p.model));
+  }
+  const code = longest(INIT.codes, v);
+  if (code && !$('model').value && Array.prototype.some.call($('model').options, o => o.value === code.model)) {
+    $('model').value = code.model; onModel();
+  }
+  let msg = v.length + ' / 17 characters';
+  if (v.length >= 3 && !company) msg += ' · Company not recognised. Add the first characters in the Companies tab.';
+  $('chassisMsg').textContent = msg;
+}
+
+function onModel() {
+  const p = INIT.prices.find(x => x.company === $('company').value && x.model === $('model').value);
+  const keys = ['ex', 'rto', 'ins', 'ptax', 'acc'];
+  if (p) {
+    keys.forEach(k => { $(k).value = p[k] === '' ? '' : p[k]; });
+    $('priceNote').textContent = 'Prices filled from the price list. You can change them.';
+  } else {
+    $('priceNote').textContent = 'No list price for this model. Type the prices.';
+  }
+  calc();
+}
+
+function orp() {
+  return num($('ex').value) + num($('rto').value) + num($('ins').value) + num($('ptax').value) + num($('acc').value)
+    + ($('hypTick').checked ? INIT.hyp : 0) + ($('rcTick').checked ? INIT.rc : 0) - num($('discount').value);
+}
+function calc() { $('orpOut').textContent = rupee(orp()); calcPay(); }
+
+function toggle() {
+  $('rentBox').classList.toggle('hide', $('house').value !== 'Rented');
+  $('finBox').classList.toggle('hide', $('purchaseType').value !== 'Finance');
+  $('exBox').classList.toggle('hide', $('exchange').value !== 'Yes');
+}
+
+/* ---------- payments ---------- */
+function addPay() {
+  const box = $('pays');
+  if (box.children.length >= INIT.maxPayments) return;
+  const d = document.createElement('div');
+  d.className = 'pay';
+  d.innerHTML = '<input class="pAmt" inputmode="decimal" placeholder="Amount" oninput="calcPay()">' +
+    '<select class="pMode"><option></option>' + L('Payment Mode').map(m => '<option>' + esc(m) + '</option>').join('') + '</select>' +
+    '<input class="pRec" placeholder="Receipt no.">' +
+    '<input class="pDate" type="date" value="' + todayIso() + '">' +
+    '<button title="Remove" onclick="this.parentNode.remove();calcPay()">×</button>';
+  box.appendChild(d);
+  $('addPayBtn').classList.toggle('hide', box.children.length >= INIT.maxPayments);
+}
+function payments() {
+  return Array.prototype.map.call($('pays').children, r => ({
+    amount: r.querySelector('.pAmt').value, mode: r.querySelector('.pMode').value,
+    receipt: r.querySelector('.pRec').value, date: r.querySelector('.pDate').value
+  }));
+}
+function calcPay() {
+  if (!$('pays')) return;
+  $('payTotal').textContent = rupee(payments().reduce((a, p) => a + num(p.amount), 0));
+  $('addPayBtn').classList.toggle('hide', $('pays').children.length >= INIT.maxPayments);
+}
+
+/* ---------- save ---------- */
+function collect() {
+  const ids = ['chassis', 'company', 'dealer', 'model', 'colour', 'engine', 'bookingDate', 'name', 'relation', 'father', 'dob',
+    'leadSource', 'address', 'location', 'mobile', 'refMobile', 'occupation', 'house', 'ex', 'rto', 'ins', 'ptax', 'acc',
+    'discount', 'purchaseType', 'financer', 'hypState', 'emiAmount', 'emiTenure', 'roi', 'disbAmount', 'disbDate', 'opf',
+    'cibil', 'finExec', 'balanceDue', 'balanceDueDate', 'exchange', 'exVehicle', 'exYear', 'exRc', 'exchanger', 'exAmount',
+    'regNo', 'rcDate', 'rtoTaxPaid', 'dpCheque', 'remarks'];
+  const d = {};
+  ids.forEach(id => { d[id] = $(id).value.trim(); });
+  d.hypTick = $('hypTick').checked; d.rcTick = $('rcTick').checked;
+  d.payments = payments(); d.kit = ticked('kit'); d.exDocs = ticked('exDocs');
+  return d;
+}
+
+function validate(d) {
+  document.querySelectorAll('.bad').forEach(e => e.classList.remove('bad'));
+  const errs = [];
+  const need = (id, label) => { if (!d[id]) { errs.push(label + ' is missing.'); $(id).classList.add('bad'); } };
+  if (!/^[A-Z0-9]{17}$/.test(d.chassis)) { errs.push('Chassis number must be 17 characters.'); $('chassis').classList.add('bad'); }
+  else if (!d.company) { errs.push('Company not recognised from the chassis number.'); $('chassis').classList.add('bad'); }
+  need('dealer', 'Dealer'); need('model', 'Model'); need('bookingDate', 'Booking date');
+  need('name', 'Customer name'); need('relation', 'Relation'); need('father', 'Father / husband name');
+  need('address', 'Address'); need('purchaseType', 'Purchase type');
+  if (!/^[6-9][0-9]{9}$/.test(d.mobile)) { errs.push('Mobile must be a 10-digit number.'); $('mobile').classList.add('bad'); }
+  if (d.refMobile && !/^[6-9][0-9]{9}$/.test(d.refMobile)) { errs.push('Reference mobile must be a 10-digit number.'); $('refMobile').classList.add('bad'); }
+  if (d.purchaseType === 'Finance') need('financer', 'Financer');
+  if (d.exchange === 'Yes') { need('exchanger', 'Exchanger'); need('exAmount', 'Exchange amount'); }
+  d.payments.forEach(p => { if (num(p.amount) > 0 && !p.mode) errs.push('Pick a mode for each payment.'); });
+  return Array.from(new Set(errs));
+}
+
+function readFile(f) {
+  return new Promise((res, rej) => {
+    if (f.size > 15 * 1024 * 1024) { rej(new Error('Rent proof file is too big (max 15 MB).')); return; }
+    const r = new FileReader();
+    r.onerror = () => rej(new Error('Could not read the rent proof file.'));
+    r.onload = () => {
+      if (f.type.indexOf('image/') !== 0) {
+        res({ name: f.name, mime: f.type || 'application/pdf', data: String(r.result).split(',')[1] }); return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res({ name: f.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] });
+      };
+      img.onerror = () => rej(new Error('Could not read the rent proof image.'));
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  });
+}
+
+async function save() {
+  const d = collect();
+  const errs = validate(d);
+  if (errs.length) { $('formErr').textContent = errs.join('\n'); $('formErr').scrollIntoView({ block: 'center' }); return; }
+  $('formErr').textContent = '';
+  $('saveBtn').disabled = true; $('saveBtn').textContent = 'Saving…';
+  try {
+    d.pin = PIN;
+    const f = $('rentFile').files[0];
+    if (d.house === 'Rented' && f) d.file = await readFile(f);
+    const res = await call('saveBooking', d);
+    renderSlip(d, res);
+    show('vSlip');
+  } catch (e) {
+    $('formErr').textContent = errMsg(e);
+    $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save booking';
+  }
+}
+
+/* ---------- printable slip (no profit shown) ---------- */
+function tr(k, v) { return '<tr><td class="k">' + esc(k) + '</td><td>' + esc(v) + '</td></tr>'; }
+function sec(t) { return '<tr><td class="sec" colspan="2">' + esc(t) + '</td></tr>'; }
+
+function renderSlip(d, r) {
+  const amt = v => (String(v).trim() === '' ? '' : rupee(num(v)));
+  let h = '<h2>' + esc(INIT.business) + '</h2><div class="sub">Booking slip</div><table>';
+  h += tr('A/c No.', r.acNo) + tr('Booking date', dmy(d.bookingDate)) + tr('Salesperson', r.salesperson);
+  h += sec('Customer') + tr('Name', d.name) + tr(d.relation, d.father) + tr('Date of birth', dmy(d.dob)) +
+       tr('Address', d.address + (d.location ? ', ' + d.location : '')) + tr('Mobile', d.mobile) +
+       tr('Reference mobile', d.refMobile) + tr('Occupation', d.occupation) + tr('House', d.house);
+  h += sec('Vehicle') + tr('Company / model', d.company + ' ' + d.model) + tr('Colour', d.colour) +
+       tr('Chassis no.', d.chassis) + tr('Engine no.', d.engine.toUpperCase()) + tr('Dealer', d.dealer);
+  h += sec('Price') + tr('Ex-showroom', amt(d.ex)) + tr('RTO charges', amt(d.rto)) + tr('Insurance', amt(d.ins)) +
+       tr('P/Tax', amt(d.ptax)) + tr('Accessories', amt(d.acc));
+  if (r.hyp) h += tr('HYP charge', rupee(r.hyp));
+  if (r.rc) h += tr('RC charge', rupee(r.rc));
+  if (num(d.discount)) h += tr('Discount', '- ' + rupee(num(d.discount)));
+  h += '<tr><td class="k"><b>On-road price</b></td><td><b>' + rupee(r.orp) + '</b></td></tr>';
+  h += tr('Purchase type', d.purchaseType);
+  if (d.purchaseType === 'Finance') {
+    h += sec('Finance') + tr('Financer (HYP)', d.financer + (d.hypState ? ' / ' + d.hypState : '')) +
+         tr('EMI', (d.emiAmount ? rupee(num(d.emiAmount)) : '') + (d.emiTenure ? ' x ' + d.emiTenure + ' months' : '')) +
+         tr('ROI', d.roi ? d.roi + '%' : '') + tr('Disbursement', amt(d.disbAmount) + (d.disbDate ? ' on ' + dmy(d.disbDate) : '')) +
+         tr('OPF', d.opf) + tr('Finance executive', d.finExec);
+  }
+  h += sec('Payments received');
+  d.payments.filter(p => num(p.amount) > 0).forEach((p, i) => {
+    h += tr('Payment ' + (i + 1), rupee(num(p.amount)) + ' · ' + p.mode + (p.receipt ? ' · Rec. ' + p.receipt : '') + (p.date ? ' · ' + dmy(p.date) : ''));
+  });
+  h += '<tr><td class="k"><b>Total received</b></td><td><b>' + rupee(r.payTotal) + '</b></td></tr>';
+  if (d.balanceDue) h += tr('Balance due', amt(d.balanceDue) + (d.balanceDueDate ? ' by ' + dmy(d.balanceDueDate) : ''));
+  if (d.exchange === 'Yes') {
+    h += sec('Exchange vehicle') + tr('Vehicle', d.exVehicle + (d.exYear ? ' (' + d.exYear + ')' : '')) +
+         tr('RC no.', d.exRc.toUpperCase()) + tr('Exchanger', d.exchanger) + tr('Amount', amt(d.exAmount)) +
+         tr('Documents', d.exDocs.join(', '));
+  }
+  h += sec('Delivery') + tr('Kit given', d.kit.join(', ')) + tr('Reg. no.', d.regNo.toUpperCase()) +
+       tr('RC given date', dmy(d.rcDate)) + tr('RTO tax paid', amt(d.rtoTaxPaid)) + tr('DP cheque', d.dpCheque) +
+       tr('Remarks', d.remarks);
+  h += '</table><div class="sign"><span>Customer signature</span><span>For ' + esc(INIT.business) + '</span></div>';
+  h += '<div class="note noprint" style="margin-top:12px">Saved ' + esc(r.savedAt) + (r.proof ? ' · Rent proof uploaded' : '') + '</div>';
+  $('slipBody').innerHTML = h;
+}
+
+/* ---------- cancellation ---------- */
+function openCancel() {
+  ['mpin', 'cAc', 'cRemarks'].forEach(id => { $(id).value = ''; });
+  fill('cReason', L('Cancel Reason'));
+  $('cErr').textContent = ''; $('cBox').classList.add('hide'); $('cDone').classList.add('hide');
+  document.querySelector('#vCancel .card').classList.remove('hide');
+  cArmed = false; $('cBtn').textContent = 'Cancel this booking';
+  show('vCancel');
+}
+function closeCancel() { show(PIN ? 'vForm' : 'vLogin'); }
+
+async function findB() {
+  $('cErr').textContent = ''; $('cBox').classList.add('hide');
+  try {
+    const b = await call('findBooking', $('cAc').value, $('mpin').value);
+    if (b.status === 'Cancelled') { $('cErr').textContent = 'A/c No. ' + b.acNo + ' is already cancelled (' + b.cancelNo + '): ' + b.cancelReason; return; }
+    $('cInfo').innerHTML = '<b>A/c No. ' + esc(b.acNo) + '</b> · ' + esc(b.bookingDate) + '<br>' + esc(b.name) + ' · ' + esc(b.mobile) +
+      '<br>' + esc(b.model) + ' · ' + esc(b.chassis) + '<br>ORP ' + rupee(b.orp) + ' · Salesperson: ' + esc(b.salesperson);
+    cArmed = false; $('cBtn').textContent = 'Cancel this booking';
+    $('cBox').classList.remove('hide');
+  } catch (e) { $('cErr').textContent = errMsg(e); }
+}
+
+async function doCancel() {
+  $('cErr').textContent = '';
+  if (!$('cReason').value) { $('cErr').textContent = 'Pick a reason first.'; return; }
+  if (!cArmed) { cArmed = true; $('cBtn').textContent = 'Tap again to confirm'; return; }
+  $('cBtn').disabled = true;
+  try {
+    const c = await call('cancelBooking', $('cAc').value, $('mpin').value, $('cReason').value, $('cRemarks').value);
+    $('cSlip').innerHTML = '<h2>' + esc(INIT.business) + '</h2><div class="sub">Booking cancellation</div><table>' +
+      tr('Cancellation no.', c.cancelNo) + tr('Cancelled booking A/c No.', c.acNo) + tr('Customer', c.name) +
+      tr('Vehicle', c.model) + tr('Chassis no.', c.chassis) + tr('Reason', c.reason) + tr('Cancelled on', c.date) +
+      '</table><div class="sign"><span>Customer signature</span><span>Manager signature</span></div>';
+    document.querySelector('#vCancel .card').classList.add('hide');
+    $('cDone').classList.remove('hide');
+  } catch (e) { $('cErr').textContent = errMsg(e); }
+  $('cBtn').disabled = false; cArmed = false; $('cBtn').textContent = 'Cancel this booking';
+}
+/* ---------- owner dashboard ---------- */
+let OPIN = '', dTimer = null;
+const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function openDash() { $('dErr').textContent = ''; $('dLogin').classList.toggle('hide', !!OPIN); $('dBody').classList.toggle('hide', !OPIN); show('vDash'); if (OPIN) loadDash(); }
+async function dashLogin() {
+  OPIN = $('opin').value; $('opin').value = '';
+  setRange('today', true);
+  try { await loadDash(); $('dLogin').classList.add('hide'); $('dBody').classList.remove('hide'); }
+  catch (e) { OPIN = ''; $('dErr').textContent = errMsg(e); }
+  clearInterval(dTimer); dTimer = setInterval(() => { if (OPIN && !$('vDash').classList.contains('hide')) loadDash().catch(() => {}); }, 120000);
+}
+function setRange(r, quiet) {
+  const t = new Date(); let a = new Date(t), b = new Date(t);
+  if (r === 'yday') { a.setDate(t.getDate() - 1); b = new Date(a); }
+  if (r === 'week') a.setDate(t.getDate() - 6);
+  if (r === 'month') a = new Date(t.getFullYear(), t.getMonth(), 1);
+  if (r === 'last') { a = new Date(t.getFullYear(), t.getMonth() - 1, 1); b = new Date(t.getFullYear(), t.getMonth(), 0); }
+  $('dFrom').value = isoOf(a); $('dTo').value = isoOf(b);
+  document.querySelectorAll('#dRange button').forEach(x => x.classList.toggle('on', x.dataset.r === r));
+  if (!quiet) loadDash().catch(e => { $('dUpd').textContent = errMsg(e); });
+}
+function kpi(k, v, s, cls) { return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
+function bars(list, showProfit) {
+  if (!list.length) return '<div class="note">No bookings in this period.</div>';
+  const max = Math.max.apply(null, list.map(x => x.count));
+  return list.map(x => '<div class="bar"><span>' + esc(x.name) + '</span><span class="t"><i style="width:' + Math.round(x.count / max * 100) + '%"></i></span>' +
+    '<span>' + x.count + ' · ' + rupee(x.value) + (showProfit ? ' · <span class="' + (x.profit < 0 ? 'neg' : '') + '">' + rupee(x.profit) + '</span>' : '') + '</span></div>').join('');
+}
+async function loadDash() {
+  $('dUpd').textContent = 'Loading…';
+  const d = await call('getDashboard', OPIN, $('dFrom').value, $('dTo').value);
+  const k = d.kpi;
+  $('dKpi').innerHTML =
+    kpi('Bookings', k.bookings, k.cancelled ? k.cancelled + ' cancelled' : 'No cancellations') +
+    kpi('Sales value (ORP)', rupee(k.value), k.discount ? 'Discount given ' + rupee(k.discount) : '') +
+    kpi('Collected', rupee(k.collected), 'Customer payments') +
+    kpi('Exchange', rupee(k.exchange)) +
+    kpi('Disbursed', rupee(k.disbursed), 'From financers') +
+    kpi('Profit', rupee(k.profit), 'DP + disbursement − ORP', k.profit < 0 ? 'neg' : '') +
+    kpi('Finance / cash', k.finance + ' / ' + k.cash) +
+    kpi('Price changed by hand', k.edited, 'Bookings with edited list price');
+  const max = Math.max(1, Math.max.apply(null, d.trend.map(x => x.count)));
+  $('dTrend').innerHTML = d.trend.map(x => '<div title="' + dmy(x.date) + ': ' + x.count + '" style="height:' + Math.round(x.count / max * 100) + '%"></div>').join('');
+  $('dCompany').innerHTML = bars(d.byCompany, true);
+  $('dModel').innerHTML = bars(d.byModel, true);
+  $('dSales').innerHTML = bars(d.bySales, true);
+  $('dDealer').innerHTML = bars(d.byDealer, false);
+  $('dFin').innerHTML = bars(d.byFinancer, false);
+  $('dDues').innerHTML = d.dues.length ? '<table class="tbl"><tr><th>A/c</th><th>Customer</th><th>Mobile</th><th class="r">Due</th><th>By</th></tr>' +
+    d.dues.map(x => '<tr><td>' + esc(x.ac) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.mobile) + '</td><td class="r">' + rupee(x.due) + '</td><td>' + dmy(x.dueDate) + '</td></tr>').join('') + '</table>'
+    : '<div class="note">No pending balances.</div>';
+  $('dRecent').innerHTML = d.recent.length ? '<table class="tbl"><tr><th>A/c</th><th>Date</th><th>Customer</th><th>Model</th><th>By</th><th class="r">ORP</th><th class="r">Profit</th></tr>' +
+    d.recent.map(x => '<tr><td>' + esc(x.ac) + '</td><td>' + dmy(x.date) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.model) + '</td><td>' + esc(x.sp) + '</td><td class="r">' + rupee(x.orp) + '</td><td class="r ' + (x.profit < 0 ? 'neg' : '') + '">' + rupee(x.profit) + '</td></tr>').join('') + '</table>'
+    : '<div class="note">No bookings in this period.</div>';
+  $('dUpd').textContent = 'Updated ' + d.updated + ' · refreshes every 2 minutes';
+}
+</script>
+</body>
+</html>
