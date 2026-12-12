@@ -8,26 +8,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Krishna Shri Auto - Bookings</title>
 <style>
-  :root { --b:#d0d5dd; --p:#2f5bd3; --t:#101828; --m:#667085; --bg:#f4f6fb; --er:#b42318; --ok:#067647; }
+  :root { --b:#e7dccb; --p:#8b6b45; --t:#2b2620; --m:#7d7264; --bg:#f6f1e8; --er:#a8462a; --ok:#4f7a3c; --card:#fffcf7; --soft:#f8f1e6; --tint:#efe5d5; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--t); font-size:16px; }
-  header { background:#fff; border-bottom:1px solid var(--b); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; position:sticky; top:0; z-index:5; }
+  header { background:var(--card); border-bottom:1px solid var(--b); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; position:sticky; top:0; z-index:5; }
   header b { font-size:16px; }
   .wrap { max-width:820px; margin:0 auto; padding:12px; }
   .wide { max-width:1100px; }
-  .card { background:#fff; border:1px solid var(--b); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--b); border-radius:12px; padding:14px; margin-bottom:12px; }
   .card h3 { margin:0 0 12px; font-size:17px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .full { grid-column:1 / -1; }
   label.l { display:block; font-size:13px; color:var(--m); margin-bottom:4px; }
   .req::after { content:" *"; color:var(--er); }
-  input, select, textarea { width:100%; padding:11px 10px; border:1px solid var(--b); border-radius:8px; font-size:16px; background:#fff; color:var(--t); font-family:inherit; }
-  input[readonly], input:disabled { background:#f2f4f7; }
+  input, select, textarea { width:100%; padding:11px 10px; border:1px solid var(--b); border-radius:8px; font-size:16px; background:#fffefb; color:var(--t); font-family:inherit; }
+  input[readonly], input:disabled { background:var(--soft); }
   .bad { border-color:var(--er) !important; }
-  button { padding:12px 16px; border-radius:8px; border:1px solid var(--b); background:#fff; font-size:16px; color:var(--t); cursor:pointer; }
+  button { padding:12px 16px; border-radius:8px; border:1px solid var(--b); background:var(--card); font-size:16px; color:var(--t); cursor:pointer; }
   button.primary { background:var(--p); border-color:var(--p); color:#fff; }
   button.danger { background:var(--er); border-color:var(--er); color:#fff; }
-  button.wa { background:#25d366; border-color:#25d366; color:#fff; }
+  button.wa { background:var(--tint); border-color:var(--b); color:var(--t); }
   button:disabled { opacity:.6; }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .big { font-size:22px; font-weight:600; }
@@ -39,12 +39,25 @@
   .chips input { width:auto; transform:scale(1.3); }
   .check { display:inline-flex; align-items:center; gap:8px; font-size:15px; margin-top:8px; }
   .check input { width:auto; transform:scale(1.3); }
-  .pay { display:grid; grid-template-columns:1.1fr 1.2fr 1fr 1.2fr 44px; gap:6px; margin-bottom:8px; }
+  .pay { display:grid; grid-template-columns:1fr 1.2fr 1fr 44px; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed var(--b); }
+  .pay.payhead { border:none; padding:0; }
+  .pay .dsel { grid-column:1 / -1; }
+  .caps { text-transform:uppercase; }
+  .ac { position:relative; }
+  .acbox { position:absolute; left:0; right:0; top:100%; z-index:12; background:#fffefb; border:1px solid var(--b); border-top:none; border-radius:0 0 10px 10px;
+    max-height:260px; overflow:auto; box-shadow:0 8px 20px rgba(60,40,10,.12); }
+  .acbox div { padding:11px 12px; border-top:1px solid #f1e9dc; cursor:pointer; font-size:15px; }
+  .acbox div:hover, .acbox div.on { background:var(--tint); }
+  .acbox b { color:var(--p); }
+  .acbox .none { color:var(--m); cursor:default; }
+  .dsel { display:grid; grid-template-columns:0.8fr 1fr 1fr; gap:6px; }
+  .dsel select { padding:11px 6px; }
+  .dsel.bad select { border-color:var(--er); }
   .pay button { padding:8px; }
-  .banner { background:#fffaeb; border:1px solid #fedf89; color:#93370d; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:14px; }
+  .banner { background:var(--tint); border:1px solid var(--b); color:var(--t); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:14px; }
   .banner .row { margin-top:8px; }
   .menu { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px; margin-top:12px; }
-  .summary { background:#f8f9fc; border:1px solid var(--b); border-radius:10px; padding:10px 12px; font-size:15px; line-height:1.5; }
+  .summary { background:var(--soft); border:1px solid var(--b); border-radius:10px; padding:10px 12px; font-size:15px; line-height:1.5; }
   a { color:var(--p); }
   .slip { background:#fff; padding:18px; border:1px solid var(--b); border-radius:12px; position:relative; }
   .slip h2 { margin:0; font-size:20px; text-align:center; }
@@ -57,7 +70,7 @@
   .slip .stamp { position:absolute; top:60px; right:20px; border:3px solid var(--er); color:var(--er); font-weight:700; padding:4px 10px; transform:rotate(-8deg); font-size:20px; }
 
   /* ---------- dashboard ---------- */
-  .dhead { background:#fff; border:1px solid var(--b); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .dhead { background:var(--card); border:1px solid var(--b); border-radius:16px; padding:16px; margin-bottom:14px; }
   .dhead h2 { margin:0; font-size:22px; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
   .seg button { padding:8px 12px; font-size:14px; border-radius:20px; }
@@ -69,39 +82,77 @@
   .kpi .v { font-size:24px; font-weight:700; margin-top:4px; }
   .kpi .s { font-size:12px; margin-top:2px; opacity:.8; }
   .kpi .i { font-size:11px; margin-top:8px; opacity:.7; }
-  .c-blue { background:#eef4ff; color:#1d3fa6; } .c-green { background:#ecfdf3; color:#05603a; }
-  .c-teal { background:#f0fdf9; color:#0b6157; } .c-amber { background:#fffaeb; color:#93370d; }
-  .c-purple { background:#f4f3ff; color:#4a1fb8; } .c-pink { background:#fdf2fa; color:#9e165f; }
-  .c-red { background:#fef3f2; color:#912018; } .c-gray { background:#f2f4f7; color:#344054; }
-  .c-indigo { background:#eef2ff; color:#3538cd; } .c-orange { background:#fef6ee; color:#b93815; }
-  .panel { background:#fff; border:1px solid var(--b); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .c-blue, .c-green, .c-teal, .c-amber, .c-purple, .c-pink, .c-red, .c-gray, .c-indigo, .c-orange { background:var(--card); color:var(--t); border:1px solid var(--b) !important; }
+  .kpi .k, .kpi .s, .kpi .i { color:var(--m); opacity:1; }
+  .drawer .top.c-blue, .drawer .top.c-green, .drawer .top.c-teal, .drawer .top.c-amber, .drawer .top.c-purple, .drawer .top.c-pink,
+  .drawer .top.c-red, .drawer .top.c-gray, .drawer .top.c-indigo, .drawer .top.c-orange { background:var(--tint); border:none !important; border-bottom:1px solid var(--b) !important; }
+  .panel { background:var(--card); border:1px solid var(--b); border-radius:16px; padding:16px; margin-bottom:14px; }
   .panel h3 { margin:0 0 4px; font-size:17px; } .panel .hint { font-size:13px; color:var(--m); margin-bottom:12px; }
   .two { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; }
   .bars svg rect.bar { cursor:pointer; } .bars svg rect.bar:hover { opacity:.75; }
   .hbar { display:grid; grid-template-columns:minmax(100px,34%) 1fr auto; gap:10px; align-items:center; font-size:14px; padding:6px 4px; border-radius:8px; cursor:pointer; }
-  .hbar:hover { background:#f5f7ff; }
-  .hbar .t { height:14px; background:#eef2ff; border-radius:7px; overflow:hidden; }
+  .hbar:hover { background:var(--soft); }
+  .hbar .t { height:14px; background:var(--tint); border-radius:7px; overflow:hidden; }
   .hbar .t i { display:block; height:100%; border-radius:7px; }
   .donut path { cursor:pointer; } .donut path:hover { opacity:.8; }
   .legend span { display:inline-flex; align-items:center; gap:6px; margin-right:14px; font-size:14px; cursor:pointer; }
   .legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
   .tbl { width:100%; border-collapse:collapse; font-size:14px; }
-  .tbl td, .tbl th { padding:8px 6px; border-bottom:1px solid #eaecf0; text-align:left; }
+  .tbl td, .tbl th { padding:8px 6px; border-bottom:1px solid var(--b); text-align:left; }
   .tbl th { color:var(--m); font-weight:600; font-size:13px; }
-  .tbl .r { text-align:right; } .tbl tr.click { cursor:pointer; } .tbl tr.click:hover { background:#f5f7ff; }
+  .tbl .r { text-align:right; } .tbl tr.click { cursor:pointer; } .tbl tr.click:hover { background:var(--soft); }
   .neg { color:var(--er); } .pos { color:var(--ok); }
   .overlay { position:fixed; inset:0; background:rgba(16,24,40,.45); z-index:20; display:flex; justify-content:flex-end; }
-  .drawer { background:#fff; width:min(560px,100%); height:100%; overflow:auto; padding:0 0 30px; }
+  .drawer { background:var(--card); width:min(560px,100%); height:100%; overflow:auto; padding:0 0 30px; }
   .drawer .top { padding:18px; }
   .drawer .top .v { font-size:28px; font-weight:700; margin:6px 0 2px; }
-  .drawer .how { margin:0 18px 14px; background:#f8f9fc; border:1px solid #eaecf0; border-radius:12px; padding:12px; font-size:14px; line-height:1.55; }
+  .drawer .how { margin:14px 18px; background:var(--soft); border:1px solid var(--b); border-radius:12px; padding:12px; font-size:14px; line-height:1.55; }
   .drawer .how b { display:block; margin-bottom:4px; }
   .drawer .list { padding:0 18px; }
   .drawer .close { float:right; padding:6px 12px; font-size:15px; }
-  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:#f2f4f7; color:#344054; }
-  .tag.late { background:#fef3f2; color:#912018; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:var(--tint); color:var(--t); }
+  .tag.late { background:#f6e3da; color:var(--er); }
+
+  /* ---------- dashboard v2: app layout ---------- */
+  .dbar { background:var(--card); border:1px solid var(--b); border-radius:16px; padding:14px 16px; margin-bottom:12px; }
+  .dtop { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .dtitle { font-size:20px; font-weight:700; } .dsub { font-size:12px; color:var(--m); margin-top:2px; }
+  .dicons { display:flex; gap:6px; } button.icon { width:38px; height:38px; padding:0; border-radius:50%; font-size:17px; line-height:1; }
+  .chipsrow { display:flex; gap:6px; margin-top:12px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .chipsrow::-webkit-scrollbar { display:none; }
+  .chipsrow button { flex:0 0 auto; padding:7px 14px; font-size:14px; border-radius:20px; white-space:nowrap; }
+  .chipsrow button.on { background:var(--p); border-color:var(--p); color:#fff; }
+  .hero { background:var(--tint); color:var(--t); border:1px solid var(--b); border-radius:16px; padding:16px 18px; margin-bottom:12px; cursor:pointer; }
+  .hero .hl { font-size:13px; color:var(--m); } .hero .hv { font-size:30px; font-weight:700; margin:2px 0 12px; }
+  .hero .hs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .hero .hs div { background:rgba(255,255,255,.6); border-radius:10px; padding:8px 10px; }
+  .hero .hs b { display:block; font-size:16px; } .hero .hs span { font-size:11px; color:var(--m); }
+  .dpane { display:block; }
+  .tabbar { display:none; }
+  @media (max-width:700px) {
+    body.dash header { display:none; }
+    body.dash .wrap { padding:0 10px 84px; }
+    .dbar { position:sticky; top:0; z-index:6; border-radius:0 0 16px 16px; margin:0 -10px 10px; border-top:none; padding:12px 14px 10px; }
+    .dtitle { font-size:18px; }
+    .chipsrow { margin-top:10px; } .chipsrow button { padding:6px 12px; font-size:13px; }
+    .dpane { display:none; } .dpane.on { display:block; }
+    .hero { padding:14px; } .hero .hv { font-size:26px; margin-bottom:10px; }
+    .hero .hs b { font-size:14px; }
+    .kpis { grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+    .kpi { padding:10px 12px; border-radius:12px; }
+    .kpi .k { font-size:11.5px; } .kpi .v { font-size:19px; margin-top:2px; } .kpi .s { font-size:11px; } .kpi .i { display:none; }
+    .panel { padding:12px; border-radius:14px; margin-bottom:10px; }
+    .panel h3 { font-size:15px; } .panel .hint { font-size:12px; margin-bottom:8px; }
+    .hbar { grid-template-columns:minmax(80px,38%) 1fr auto; font-size:13px; gap:8px; }
+    .tbl { font-size:13px; } .tbl td, .tbl th { padding:7px 4px; } .tbl .r { white-space:nowrap; } .tbl .mh { display:none; }
+    .tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:15; background:var(--card); border-top:1px solid var(--b);
+      padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    .tabbar button { flex:1; border:none; background:none; padding:4px 0; font-size:11px; color:var(--m); display:flex; flex-direction:column; align-items:center; gap:2px; border-radius:10px; }
+    .tabbar button span { font-size:19px; line-height:1.1; }
+    .tabbar button.on { color:var(--p); font-weight:600; background:var(--tint); }
+  }
   @media (max-width:760px) { .two { grid-template-columns:1fr; } }
-  @media (max-width:560px) { .grid { grid-template-columns:1fr; } .pay { grid-template-columns:1fr 1fr; } }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } .pay { grid-template-columns:1fr 1fr; } .pay.payhead { display:none; } }
   @media print {
     header, .noprint { display:none !important; }
     body { background:#fff; }
@@ -150,7 +201,7 @@
       <div class="grid">
         <div class="full">
           <label class="l req">Chassis number</label>
-          <input id="chassis" maxlength="17" autocapitalize="characters" autocomplete="off" oninput="onChassis()">
+          <input id="chassis" class="caps" maxlength="17" autocapitalize="characters" autocomplete="off" oninput="onChassis()">
           <div id="chassisMsg" class="note"></div>
           <label class="check"><input type="checkbox" id="chassisPending" onchange="onPending()"> Vehicle not allotted yet (add chassis later)</label>
         </div>
@@ -162,11 +213,10 @@
         <div><label class="l req">Dealer</label><select id="dealer"></select></div>
         <div class="full">
           <label class="l req">Model</label>
-          <input id="modelSearch" placeholder="Type to search models" oninput="filterModels()" style="margin-bottom:6px">
-          <select id="model" onchange="onModel()"></select>
+          <div class="ac"><input id="model" autocomplete="off" placeholder="Start typing, e.g. activa 125"></div>
         </div>
-        <div><label class="l">Colour</label><select id="colour"></select></div>
-        <div><label class="l">Engine number</label><input id="engine" autocapitalize="characters"></div>
+        <div><label class="l">Colour</label><div class="ac"><input id="colour" autocomplete="off" placeholder="Start typing, e.g. black"></div></div>
+        <div><label class="l">Engine number</label><input id="engine" class="caps" autocapitalize="characters"></div>
       </div>
     </div>
 
@@ -179,7 +229,7 @@
         <div><label class="l req">Relation</label>
           <select id="relation"><option></option><option>S/o</option><option>W/o</option><option>D/o</option></select></div>
         <div><label class="l req">Father / husband name</label><input id="father"></div>
-        <div><label class="l">Date of birth</label><input id="dob" type="date"></div>
+        <div><label class="l">Date of birth</label><input id="dob" type="date" data-yr="dob"></div>
         <div><label class="l">Lead source</label><select id="leadSource"></select></div>
         <div class="full"><label class="l req">Address</label><textarea id="address" rows="2"></textarea></div>
         <div><label class="l">Location</label><input id="location"></div>
@@ -244,7 +294,7 @@
       <div id="exBox" class="grid hide" style="margin-top:12px">
         <div><label class="l">Old vehicle model</label><input id="exVehicle"></div>
         <div><label class="l">Year</label><input id="exYear" inputmode="numeric" maxlength="4"></div>
-        <div><label class="l">RC number</label><input id="exRc" autocapitalize="characters"></div>
+        <div><label class="l">RC number</label><input id="exRc" class="caps" autocapitalize="characters"></div>
         <div><label class="l req">Exchanger</label><select id="exchanger"></select></div>
         <div><label class="l req">Exchange amount</label><input id="exAmount" inputmode="decimal" oninput="calc()"></div>
         <div class="full"><label class="l">Documents received</label><div class="chips" id="exDocs"></div></div>
@@ -253,7 +303,7 @@
 
     <div class="card">
       <h3>Payments received</h3>
-      <div class="pay note" style="margin-bottom:4px"><span>Amount</span><span>Mode</span><span>Receipt no.</span><span>Date</span><span></span></div>
+      <div class="pay note payhead" style="margin-bottom:4px"><span>Amount</span><span>Mode</span><span>Receipt no.</span><span></span></div>
       <div id="pays"></div>
       <button id="addPayBtn" onclick="addPay('pays')">+ Add payment</button>
       <div class="grid" style="margin-top:12px">
@@ -268,7 +318,7 @@
       <h3>Delivery and remarks</h3>
       <div class="grid">
         <div class="full"><label class="l">Kit given</label><div class="chips" id="kit"></div></div>
-        <div><label class="l">Reg. no.</label><input id="regNo" autocapitalize="characters"></div>
+        <div><label class="l">Reg. no.</label><input id="regNo" class="caps" autocapitalize="characters"></div>
         <div><label class="l">RC given date</label><input id="rcDate" type="date"></div>
         <div><label class="l">RTO tax paid</label><input id="rtoTaxPaid" inputmode="decimal"></div>
         <div><label class="l">DP cheque</label><input id="dpCheque"></div>
@@ -320,8 +370,8 @@
       <div class="card" id="uVehBox">
         <h3>Vehicle</h3>
         <div class="grid">
-          <div id="uChBox"><label class="l">Chassis number (not allotted at booking)</label><input id="u_chassis" maxlength="17" autocapitalize="characters"></div>
-          <div><label class="l">Engine number</label><input id="u_engine" autocapitalize="characters"></div>
+          <div id="uChBox"><label class="l">Chassis number (not allotted at booking)</label><input id="u_chassis" class="caps" maxlength="17" autocapitalize="characters"></div>
+          <div><label class="l">Engine number</label><input id="u_engine" class="caps" autocapitalize="characters"></div>
         </div>
       </div>
       <div class="card" id="uFinBox">
@@ -348,7 +398,7 @@
       </div>
       <div class="card">
         <h3>Payments received</h3>
-        <div class="pay note" style="margin-bottom:4px"><span>Amount</span><span>Mode</span><span>Receipt no.</span><span>Date</span><span></span></div>
+        <div class="pay note payhead" style="margin-bottom:4px"><span>Amount</span><span>Mode</span><span>Receipt no.</span><span></span></div>
         <div id="u_pays"></div>
         <button id="u_addPayBtn" onclick="addPay('u_pays')">+ Add payment</button>
         <div class="grid" style="margin-top:12px">
@@ -361,7 +411,7 @@
         <h3>Delivery and remarks</h3>
         <div class="grid">
           <div class="full"><label class="l">Kit given</label><div class="chips" id="u_kit"></div></div>
-          <div><label class="l">Reg. no.</label><input id="u_regNo" autocapitalize="characters"></div>
+          <div><label class="l">Reg. no.</label><input id="u_regNo" class="caps" autocapitalize="characters"></div>
           <div><label class="l">RC given date</label><input id="u_rcDate" type="date"></div>
           <div><label class="l">RTO tax paid</label><input id="u_rtoTaxPaid" inputmode="decimal"></div>
           <div><label class="l">DP cheque</label><input id="u_dpCheque"></div>
@@ -416,69 +466,77 @@
       <h3>Owner dashboard</h3>
       <label class="l">Owner PIN</label>
       <input id="opin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')dashLogin()">
+      <label class="check"><input type="checkbox" id="oRemember" checked> Keep me signed in on this phone for 30 days</label>
       <p id="dErr" class="err"></p>
       <div class="row"><button class="primary" onclick="dashLogin()">Open dashboard</button><button onclick="goHome()">Back</button></div>
     </div>
     <div id="dBody" class="hide">
-      <div class="dhead">
-        <div class="row" style="justify-content:space-between">
-          <div><h2>Sales overview</h2><div class="note" id="dSub"></div></div>
-          <div class="row"><button onclick="loadDash()">Refresh</button><button onclick="dashLogout()">Close</button></div>
+      <div class="dbar">
+        <div class="dtop">
+          <div><div class="dtitle">Sales overview</div><div class="dsub" id="dSub"></div></div>
+          <div class="dicons"><button class="icon" onclick="loadDash()" title="Refresh" aria-label="Refresh">&#x21bb;</button><button class="icon" onclick="dashLogout()" title="Sign out" aria-label="Sign out">&#x2715;</button></div>
         </div>
-        <div class="seg" id="dRange">
+        <div class="chipsrow" id="dRange">
           <button data-r="today" onclick="setRange('today')">Today</button>
           <button data-r="yday" onclick="setRange('yday')">Yesterday</button>
-          <button data-r="week" onclick="setRange('week')">Last 7 days</button>
+          <button data-r="week" onclick="setRange('week')">7 days</button>
           <button data-r="month" onclick="setRange('month')">This month</button>
           <button data-r="last" onclick="setRange('last')">Last month</button>
-          <button data-r="custom" onclick="setRange('custom')">Choose dates</button>
+          <button data-r="custom" onclick="setRange('custom')">Dates</button>
         </div>
         <div class="grid hide" id="dCustom" style="margin-top:10px">
           <div><label class="l">From</label><input id="dFrom" type="date" onchange="loadDash()"></div>
           <div><label class="l">To</label><input id="dTo" type="date" onchange="loadDash()"></div>
         </div>
       </div>
-      <div class="note" style="margin:0 2px 8px">Tap any figure to see how it is worked out and which bookings make it up.</div>
-      <div class="kpis" id="dKpi"></div>
 
-      <div class="panel">
-        <h3>Money still to come in</h3>
-        <div class="hint">All open bookings, whatever their date. Tap a card for the list with phone numbers.</div>
-        <div class="kpis" id="dRecv" style="margin-bottom:0"></div>
-      </div>
-
-      <div class="two">
+      <div class="dpane on" data-pane="home">
+        <div class="hero" id="dHero"></div>
+        <div class="kpis" id="dKpi"></div>
         <div class="panel"><h3>Bookings per day</h3><div class="hint">Tap a bar to see that day's bookings.</div><div id="dTrend" class="bars"></div></div>
+      </div>
+
+      <div class="dpane" data-pane="money">
+        <div class="panel">
+          <h3>Money still to come in</h3>
+          <div class="hint">All open bookings, whatever their date. Tap a card for the list with phone numbers.</div>
+          <div class="kpis recv" id="dRecv" style="margin-bottom:0"></div>
+        </div>
+        <div class="panel"><h3>Who owes what</h3><div class="hint">Biggest amounts first. Tap a phone number to call, or a row to open the slip.</div><div id="dDueList"></div></div>
+      </div>
+
+      <div class="dpane" data-pane="charts">
         <div class="panel"><h3>Finance or cash</h3><div class="hint">Tap a part of the ring.</div><div id="dDonut"></div></div>
-      </div>
-
-      <div class="panel">
-        <h3>Breakdown</h3>
-        <div class="seg" id="dGroupSeg" style="margin:6px 0 12px">
-          <button data-g="company" onclick="setGroup('company')">Company</button>
-          <button data-g="model" onclick="setGroup('model')">Model</button>
-          <button data-g="sp" onclick="setGroup('sp')">Salesperson</button>
-          <button data-g="dealer" onclick="setGroup('dealer')">Dealer</button>
-          <button data-g="financer" onclick="setGroup('financer')">Financer</button>
+        <div class="panel">
+          <h3>Breakdown</h3>
+          <div class="chipsrow" id="dGroupSeg" style="margin:8px 0">
+            <button data-g="company" onclick="setGroup('company')">Company</button>
+            <button data-g="model" onclick="setGroup('model')">Model</button>
+            <button data-g="sp" onclick="setGroup('sp')">Salesperson</button>
+            <button data-g="dealer" onclick="setGroup('dealer')">Dealer</button>
+            <button data-g="financer" onclick="setGroup('financer')">Financer</button>
+          </div>
+          <div class="chipsrow" id="dMetricSeg" style="margin:0 0 12px">
+            <button data-m="count" onclick="setMetric('count')">Bookings</button>
+            <button data-m="orp" onclick="setMetric('orp')">Sales value</button>
+            <button data-m="profit" onclick="setMetric('profit')">Profit</button>
+            <button data-m="margin" onclick="setMetric('margin')">True margin</button>
+          </div>
+          <div id="dGroup"></div>
         </div>
-        <div class="seg" id="dMetricSeg" style="margin:0 0 12px">
-          <button data-m="count" onclick="setMetric('count')">Bookings</button>
-          <button data-m="orp" onclick="setMetric('orp')">Sales value</button>
-          <button data-m="profit" onclick="setMetric('profit')">Profit</button>
-          <button data-m="margin" onclick="setMetric('margin')">True margin</button>
-        </div>
-        <div id="dGroup"></div>
       </div>
 
-      <div class="panel">
-        <h3>Salesperson scoreboard</h3><div class="hint">Tap a name to see their bookings.</div>
-        <div id="dBoard"></div>
+      <div class="dpane" data-pane="team">
+        <div class="panel"><h3>Salesperson scoreboard</h3><div class="hint">Tap a name to see their bookings.</div><div id="dBoard"></div></div>
+        <div class="panel"><h3>Latest bookings</h3><div class="hint">Tap a booking to open its slip.</div><div id="dRecent"></div></div>
       </div>
 
-      <div class="panel">
-        <h3>Latest bookings</h3><div class="hint">Tap a booking to open its slip.</div>
-        <div id="dRecent"></div>
-      </div>
+      <nav class="tabbar" id="dTabs">
+        <button data-t="home" class="on" onclick="setTab('home')"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Overview</button>
+        <button data-t="money" onclick="setTab('money')"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 5h10M7 9h10M9 5c4 0 5 4 0 4H7l7 10"/></svg></span>Money due</button>
+        <button data-t="charts" onclick="setTab('charts')"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Charts</button>
+        <button data-t="team" onclick="setTab('team')"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.3c2.6.2 4.4 1.9 5 4.7"/></svg></span>Team</button>
+      </nav>
     </div>
   </div>
 </div>
@@ -536,6 +594,7 @@ function call(fn) {
 function show(v) {
   VIEWS.forEach(x => $(x).classList.toggle('hide', x !== v));
   $('mainWrap').classList.toggle('wide', v === 'vDash');
+  document.body.classList.toggle('dash', v === 'vDash' && !$('dBody').classList.contains('hide'));
   window.scrollTo(0, 0);
 }
 function fill(id, arr, blank) {
@@ -551,6 +610,9 @@ window.onload = async () => {
   try {
     INIT = await call('getInit');
     $('biz').textContent = INIT.business || 'Bookings';
+    document.querySelectorAll('input[type=date]').forEach(enhanceDate);
+    autocomplete($('model'), modelsFor, { strict: true, onPick: onModel, empty: () => $('company').value ? 'No model matches. Check the spelling.' : 'Enter the chassis number (or pick the company) first.' });
+    autocomplete($('colour'), () => L('Colour'), {});
     show('vLogin');
     if (IN_GOOGLE) {
       try { google.script.url.getLocation(loc => { if ((loc.parameter || {}).view === 'dashboard') openDash(); }); } catch (e) {}
@@ -570,6 +632,109 @@ window.addEventListener('pagehide', () => {
 });
 
 function goHome() { closeDrawer(); if (RET) { const v = RET; RET = ''; show(v); return; } show(TOKEN ? 'vForm' : 'vLogin'); }
+
+/* ---------- capitals for numbers ---------- */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('caps')) return;
+  const up = t.value.toUpperCase();
+  if (up !== t.value) { const a = t.selectionStart, b = t.selectionEnd; t.value = up; try { t.setSelectionRange(a, b); } catch (x) {} }
+}, true);
+
+/* ---------- type-ahead suggestions (model, colour) ---------- */
+function autocomplete(input, source, opts) {
+  const box = document.createElement('div');
+  box.className = 'acbox hide';
+  input.parentNode.appendChild(box);
+  let items = [], hi = 0;
+  const words = () => input.value.trim().toUpperCase().split(/\s+/).filter(w => w);
+  const mark = (m, q) => { let h = esc(m); q.forEach(w => { h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<b>$1</b>'); }); return h; };
+  const render = () => {
+    if (document.activeElement !== input) { box.classList.add('hide'); return; }
+    const q = words();
+    items = source().filter(m => q.every(w => m.toUpperCase().indexOf(w) > -1)).slice(0, 50);
+    hi = 0;
+    if (!items.length) {
+      const msg = opts.empty ? opts.empty() : '';
+      if (!msg) { box.classList.add('hide'); return; }
+      box.innerHTML = '<div class="none">' + esc(msg) + '</div>';
+    } else {
+      box.innerHTML = items.map((m, i) => '<div data-i="' + i + '"' + (i === 0 ? ' class="on"' : '') + '>' + mark(m, q) + '</div>').join('');
+    }
+    box.classList.remove('hide');
+  };
+  const pick = v => {
+    input.value = v; box.classList.add('hide');
+    if (opts.onPick) opts.onPick(v);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  input.addEventListener('input', render);
+  input.addEventListener('focus', render);
+  input.addEventListener('blur', () => setTimeout(() => {
+    box.classList.add('hide');
+    if (opts.strict && input.value) {
+      const exact = source().find(m => m.toUpperCase() === input.value.trim().toUpperCase());
+      if (exact && exact !== input.value) pick(exact);
+    }
+  }, 250));
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (d) pick(items[+d.dataset.i]); });
+  input.addEventListener('keydown', e => {
+    if (box.classList.contains('hide') || !items.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      box.querySelectorAll('[data-i]').forEach((x, i) => x.classList.toggle('on', i === hi));
+    } else if (e.key === 'Enter') { e.preventDefault(); pick(items[hi]); }
+    else if (e.key === 'Escape') box.classList.add('hide');
+  });
+}
+
+/* ---------- date picker: Day / Month / Year, in any order ---------- */
+const VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function enhanceDate(inp) {
+  if (!inp || inp.dataset.enh) return;
+  inp.dataset.enh = '1';
+  const y0 = new Date().getFullYear(), years = [];
+  if (inp.dataset.yr === 'dob') { for (let y = y0 - 16; y >= 1940; y--) years.push(y); }
+  else { for (let y = y0 + 1; y >= y0 - 3; y--) years.push(y); }
+  const wrap = document.createElement('div');
+  wrap.className = 'dsel';
+  let h = '<select aria-label="Day"><option value="">Day</option>';
+  for (let i = 1; i <= 31; i++) h += '<option>' + i + '</option>';
+  h += '</select><select aria-label="Month"><option value="">Month</option>' + MONTHS.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('') +
+       '</select><select aria-label="Year"><option value="">Year</option>' + years.map(y => '<option>' + y + '</option>').join('') + '</select>';
+  wrap.innerHTML = h;
+  const start = VALUE.get.call(inp);
+  inp.type = 'hidden';
+  inp.parentNode.insertBefore(wrap, inp.nextSibling);
+  const [dd, mm, yy] = wrap.querySelectorAll('select');
+  const sync = () => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(VALUE.get.call(inp) || '');
+    if (!m) { dd.value = ''; mm.value = ''; yy.value = ''; return; }
+    if (!Array.prototype.some.call(yy.options, o => o.value === m[1])) { const o = document.createElement('option'); o.textContent = m[1]; yy.appendChild(o); }
+    yy.value = m[1]; mm.value = String(+m[2]); dd.value = String(+m[3]);
+  };
+  Object.defineProperty(inp, 'value', { configurable: true,
+    get() { return VALUE.get.call(this); }, set(v) { VALUE.set.call(this, v); sync(); } });
+  const update = () => {
+    let d = +dd.value; const m = +mm.value, y = +yy.value;
+    let v = '';
+    if (d && m && y) {
+      const max = new Date(y, m, 0).getDate();
+      if (d > max) { d = max; dd.value = String(d); }
+      v = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    }
+    wrap.classList.remove('bad');
+    if (v !== VALUE.get.call(inp)) {
+      VALUE.set.call(inp, v);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  [dd, mm, yy].forEach(x => x.addEventListener('change', update));
+  inp.value = start;
+}
 
 /* ---------- login and session ---------- */
 async function login() {
@@ -606,8 +771,8 @@ async function newBooking() {
   });
   document.querySelectorAll('#vForm select').forEach(s => s.classList.remove('bad'));
   $('chassis').disabled = false; $('company').classList.remove('hide'); $('companySel').classList.add('hide');
-  fill('dealer', []); fill('model', []);
-  fill('colour', L('Colour')); fill('leadSource', L('Lead Source')); fill('occupation', L('Occupation'));
+  fill('dealer', []); $('model').value = ''; $('colour').value = '';
+  fill('leadSource', L('Lead Source')); fill('occupation', L('Occupation'));
   fill('financer', L('Financer')); fill('emiTenure', L('EMI Tenure')); fill('exchanger', L('Exchanger'));
   fill('companySel', Array.from(new Set(INIT.companies.map(c => c.company))));
   chips('kit', L('Kit Items')); chips('exDocs', L('Exchange Documents'));
@@ -634,23 +799,14 @@ async function newBooking() {
 function longest(list, v) {
   return list.filter(x => x.prefix && v.indexOf(x.prefix) === 0).sort((a, b) => b.prefix.length - a.prefix.length)[0];
 }
+function modelsFor() { return INIT.prices.filter(p => p.company === $('company').value).map(p => p.model); }
 function setCompany(company) {
-  if (company === $('company').value && $('model').options.length > 1) return;
+  if (company === $('company').value) return;
   $('company').value = company;
   const dealers = INIT.dealers.filter(d => d.company === company).map(d => d.dealer);
   fill('dealer', dealers);
   if (dealers.length === 1) $('dealer').value = dealers[0];
-  $('modelSearch').value = '';
-  filterModels();
-}
-function filterModels() {
-  const cur = $('model').value;
-  const q = $('modelSearch').value.trim().toUpperCase().split(/\s+/).filter(x => x);
-  const list = INIT.prices.filter(p => p.company === $('company').value).map(p => p.model)
-    .filter(m => q.every(w => m.toUpperCase().indexOf(w) > -1));
-  fill('model', list);
-  if (list.indexOf(cur) > -1) $('model').value = cur;
-  else if (list.length === 1 && q.length) { $('model').value = list[0]; onModel(); }
+  $('model').value = '';
 }
 function onChassis() {
   const v = $('chassis').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -659,7 +815,7 @@ function onChassis() {
   const company = hit ? hit.company : '';
   if (company !== $('company').value) setCompany(company);
   const code = longest(INIT.codes, v);
-  if (code && !$('model').value && Array.prototype.some.call($('model').options, o => o.value === code.model)) {
+  if (code && !$('model').value && modelsFor().indexOf(code.model) > -1) {
     $('model').value = code.model; onModel();
   }
   let msg = v.length + ' / 17 characters';
@@ -717,9 +873,10 @@ function addPay(boxId, p) {
   d.innerHTML = '<input class="pAmt" inputmode="decimal" placeholder="Amount" oninput="' + recalc + '" value="' + esc(p.amount || '') + '">' +
     '<select class="pMode"><option></option>' + L('Payment Mode').map(m => '<option' + (m === p.mode ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' +
     '<input class="pRec" placeholder="Receipt no." value="' + esc(p.receipt || '') + '">' +
-    '<input class="pDate" type="date" value="' + esc(p.date || todayIso()) + '">' +
-    '<button title="Remove" onclick="this.parentNode.remove();' + recalc + '">×</button>';
+    '<button title="Remove" onclick="this.parentNode.remove();' + recalc + '">×</button>' +
+    '<input class="pDate" type="date" value="' + esc(p.date || todayIso()) + '">';
   box.appendChild(d);
+  enhanceDate(d.querySelector('.pDate'));
   if (boxId === 'pays') calc(); else uCalc();
 }
 function payments(boxId) {
@@ -772,11 +929,12 @@ function discardDraft() { store.del('ksa_draft'); $('draftBanner').classList.add
 function validate(d) {
   document.querySelectorAll('.bad').forEach(e => e.classList.remove('bad'));
   const errs = [];
-  const need = (id, label) => { if (!d[id]) { errs.push(label + ' is missing.'); $(id).classList.add('bad'); } };
+  const need = (id, label) => { if (!d[id]) { errs.push(label + ' is missing.'); const el = $(id); (el.type === 'hidden' && el.nextElementSibling ? el.nextElementSibling : el).classList.add('bad'); } };
   if (d.chassisPending) { if (!d.company) { errs.push('Pick the company.'); $('companySel').classList.add('bad'); } }
   else if (!/^[A-Z0-9]{17}$/.test(d.chassis)) { errs.push('Chassis number must be 17 characters, or tick "Vehicle not allotted yet".'); $('chassis').classList.add('bad'); }
   else if (!d.company) { errs.push('Company not recognised from the chassis number.'); $('chassis').classList.add('bad'); }
   need('dealer', 'Dealer'); need('model', 'Model'); need('bookingDate', 'Booking date');
+  if (d.model && modelsFor().indexOf(d.model) === -1) { errs.push('Pick the model from the suggestion list.'); $('model').classList.add('bad'); }
   need('name', 'Customer name'); need('relation', 'Relation'); need('father', 'Father / husband name');
   need('address', 'Address'); need('purchaseType', 'Purchase type');
   if (!/^[6-9][0-9]{9}$/.test(d.mobile)) { errs.push('Mobile must be a 10-digit number.'); $('mobile').classList.add('bad'); }
@@ -1009,18 +1167,45 @@ async function doCancel() {
 
 /* ================= OWNER DASHBOARD ================= */
 let OPIN = '', DASH = null, GROUP = 'company', METRIC = 'count', RANGE = 'today', dTimer = null;
-const PAL = ['#2f5bd3', '#12b76a', '#f79009', '#7a5af8', '#ee46bc', '#0e9384', '#f04438', '#667085', '#6172f3', '#ef6820'];
+const PAL = ['#8b6b45', '#a3845c', '#b99b74', '#cdb492', '#7a5d3b', '#94754f', '#ab8f69', '#c2a882', '#6b5134', '#d6c2a3'];
 
-function openDash() { $('dErr').textContent = ''; $('dLogin').classList.toggle('hide', !!OPIN); $('dBody').classList.toggle('hide', !OPIN); show('vDash'); if (OPIN) loadDash(); }
+async function openDash() {
+  $('dErr').textContent = '';
+  if (!OPIN) OPIN = store.get('ksa_owner') || '';
+  if (OPIN) {
+    $('dLogin').classList.add('hide'); $('dBody').classList.remove('hide'); show('vDash');
+    if (!$('dFrom').value) setRange('today', true);
+    try { await loadDash(); startDashTimer(); }
+    catch (e) { OPIN = ''; store.del('ksa_owner'); $('dBody').classList.add('hide'); $('dLogin').classList.remove('hide'); $('dErr').textContent = errMsg(e); show('vDash'); }
+    return;
+  }
+  $('dLogin').classList.remove('hide'); $('dBody').classList.add('hide'); show('vDash');
+}
 async function dashLogin() {
-  const p = $('opin').value.trim(); $('opin').value = '';
-  OPIN = p; setRange('today', true);
-  try { await loadDash(); $('dLogin').classList.add('hide'); $('dBody').classList.remove('hide'); }
-  catch (e) { OPIN = ''; $('dErr').textContent = errMsg(e); return; }
+  const p = $('opin').value.trim(); $('opin').value = ''; $('dErr').textContent = '';
+  try {
+    OPIN = await call('ownerLogin', p, $('oRemember').checked);
+    if ($('oRemember').checked) store.set('ksa_owner', OPIN); else store.del('ksa_owner');
+    setRange('today', true);
+    $('dLogin').classList.add('hide'); $('dBody').classList.remove('hide'); show('vDash');
+    await loadDash(); startDashTimer();
+  } catch (e) { OPIN = ''; $('dBody').classList.add('hide'); $('dLogin').classList.remove('hide'); $('dErr').textContent = errMsg(e); show('vDash'); }
+}
+function startDashTimer() {
   clearInterval(dTimer);
   dTimer = setInterval(() => { if (OPIN && !$('vDash').classList.contains('hide')) loadDash().catch(() => {}); }, 120000);
 }
-function dashLogout() { OPIN = ''; DASH = null; clearInterval(dTimer); closeDrawer(); goHome(); }
+function dashLogout() {
+  const t = OPIN; OPIN = ''; DASH = null; store.del('ksa_owner'); clearInterval(dTimer); closeDrawer();
+  if (t) call('ownerLogout', t).catch(() => {});
+  $('dBody').classList.add('hide'); $('dLogin').classList.remove('hide');
+  goHome();
+}
+function setTab(t) {
+  document.querySelectorAll('.dpane').forEach(x => x.classList.toggle('on', x.dataset.pane === t));
+  document.querySelectorAll('#dTabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  window.scrollTo(0, 0);
+}
 function setRange(r, quiet) {
   RANGE = r;
   const t = new Date(); let a = new Date(t), b = new Date(t);
@@ -1064,16 +1249,20 @@ function kpiCard(id, cls, label, value, sub, hint) {
 function renderDash() {
   const a = active(), all = DASH.rows;
   const range = dmy(DASH.from) + (DASH.from !== DASH.to ? ' to ' + dmy(DASH.to) : '');
-  $('dSub').textContent = range + ' · updated ' + DASH.updated + ' · refreshes every 2 minutes';
+  $('dSub').textContent = 'Updated ' + DASH.updated;
   const withCost = a.filter(r => r.cost > 0);
   const k = {
     bookings: a.length, cancelled: all.length - a.length, value: sumOf(a, r => r.orp), collected: sumOf(a, r => r.paid),
     exch: sumOf(a, r => r.exch), disb: sumOf(a, r => r.type === 'Finance' ? r.disb : 0), profit: sumOf(a, r => r.profit),
     margin: sumOf(withCost, marginOf), disc: sumOf(a, r => r.disc), edited: a.filter(r => r.edited).length
   };
+  $('dHero').innerHTML = '<div class="hl">Sales value (ORP) · ' + esc(range) + '</div><div class="hv">' + rupee(k.value) + '</div>' +
+    '<div class="hl" style="margin:-8px 0 12px">' + (k.bookings ? 'Average ' + rupee(k.value / k.bookings) + ' per booking' : 'No bookings yet') + (k.cancelled ? ' · ' + k.cancelled + ' cancelled' : '') + '</div>' +
+    '<div class="hs"><div onclick="event.stopPropagation();explain(\'bookings\')"><b>' + k.bookings + '</b><span>Bookings</span></div>' +
+    '<div onclick="event.stopPropagation();explain(\'collected\')"><b>' + rupee(k.collected) + '</b><span>Collected</span></div>' +
+    '<div onclick="event.stopPropagation();explain(\'profit\')"><b>' + rupee(k.profit) + '</b><span>Profit</span></div></div>';
+  $('dHero').onclick = () => explain('value');
   $('dKpi').innerHTML =
-    kpiCard('bookings', 'c-blue', 'Bookings', k.bookings, k.cancelled ? k.cancelled + ' cancelled' : 'No cancellations') +
-    kpiCard('value', 'c-indigo', 'Sales value (ORP)', rupee(k.value), k.bookings ? 'Average ' + rupee(k.value / k.bookings) : '') +
     kpiCard('collected', 'c-green', 'Collected from customers', rupee(k.collected), 'Cash, UPI, card, cheque') +
     kpiCard('disb', 'c-teal', 'Finance disbursement', rupee(k.disb), a.filter(r => r.type === 'Finance').length + ' finance cases') +
     kpiCard('exch', 'c-amber', 'Exchange value', rupee(k.exch), a.filter(r => r.exch > 0).length + ' exchanges') +
@@ -1090,7 +1279,21 @@ function renderDash() {
     kpiCard('rcust', 'c-red', 'From customers', rupee(sumOf(R.cust, r => r.bal)), R.cust.length + ' with balance due', 'Tap for list') +
     kpiCard('rnoch', 'c-gray', 'Vehicle not allotted', R.noch.length, 'Bookings without chassis', 'Tap for list');
 
+  renderDueList(R);
   renderTrend(); renderDonut(); renderGroup(); renderBoard(); renderRecent();
+}
+
+function renderDueList(R) {
+  const today = todayIso(), items = [];
+  R.cust.forEach(r => items.push({ r: r, who: 'Customer', amt: r.bal, due: r.dueDate }));
+  R.fin.forEach(r => items.push({ r: r, who: r.financer || 'Financer', amt: finDue(r), due: '' }));
+  R.exch.forEach(r => items.push({ r: r, who: r.exchanger || 'Exchanger', amt: r.exch, due: '' }));
+  items.sort((a, b) => b.amt - a.amt);
+  $('dDueList').innerHTML = items.length ? '<table class="tbl"><tr><th>From</th><th>Booking</th><th class="r">Amount</th></tr>' +
+    items.slice(0, 40).map(x => '<tr class="click" onclick="reprintAc(\'' + esc(x.r.ac) + '\')"><td><b>' + esc(x.who) + '</b>' +
+      (x.due ? '<br><span class="tag' + (x.due < today ? ' late' : '') + '">due ' + dmy(x.due) + '</span>' : '') + '</td><td>' + esc(x.r.name) +
+      '<br><span class="note"><a href="tel:' + esc(x.r.mobile) + '" onclick="event.stopPropagation()">' + esc(x.r.mobile) + '</a> · A/c ' + esc(x.r.ac) + '</span></td><td class="r"><b>' + rupee(x.amt) + '</b></td></tr>').join('') + '</table>'
+    : '<div class="note">Nothing pending. All money is in.</div>';
 }
 
 function renderTrend() {
@@ -1100,25 +1303,25 @@ function renderTrend() {
   for (let d = new Date(start), i = 0; d <= end && i < 92; d.setDate(d.getDate() + 1), i++) {
     const key = isoOf(d); days.push({ key: key, n: a.filter(r => r.date === key).length });
   }
-  const W = 640, H = 190, pad = 26, max = Math.max(1, Math.max.apply(null, days.map(x => x.n)));
+  const W = Math.max(320, Math.min(1100, $('dTrend').clientWidth || 640)), H = 190, pad = 26, max = Math.max(1, Math.max.apply(null, days.map(x => x.n)));
   const bw = (W - pad * 2) / days.length;
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Bookings per day">';
   [0, 0.5, 1].forEach(f => { const y = H - pad - (H - pad * 2) * f; svg += '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + y + '" y2="' + y + '" stroke="#eaecf0"/>' +
     '<text x="' + (pad - 6) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" fill="#98a2b3">' + Math.round(max * f) + '</text>'; });
   days.forEach((x, i) => {
-    const h = (H - pad * 2) * x.n / max, X = pad + i * bw + bw * 0.15, Y = H - pad - h;
-    svg += '<rect class="bar" x="' + X + '" y="' + (x.n ? Y : H - pad - 2) + '" width="' + Math.max(2, bw * 0.7) + '" height="' + (x.n ? h : 2) +
-      '" rx="3" fill="' + (x.n ? '#2f5bd3' : '#d0d5dd') + '" onclick="explainDay(\'' + x.key + '\')"><title>' + dmy(x.key) + ': ' + x.n + '</title></rect>';
-    if (x.n && bw > 16) svg += '<text x="' + (X + bw * 0.35) + '" y="' + (Y - 4) + '" font-size="11" text-anchor="middle" fill="#344054">' + x.n + '</text>';
-    if (days.length <= 16 || i % Math.ceil(days.length / 10) === 0) svg += '<text x="' + (X + bw * 0.35) + '" y="' + (H - 8) + '" font-size="10" text-anchor="middle" fill="#98a2b3">' + x.key.slice(8) + '/' + x.key.slice(5, 7) + '</text>';
+    const h = (H - pad * 2) * x.n / max, bwid = Math.max(2, Math.min(bw * 0.7, 56)), X = pad + i * bw + (bw - bwid) / 2, Y = H - pad - h;
+    svg += '<rect class="bar" x="' + X + '" y="' + (x.n ? Y : H - pad - 2) + '" width="' + bwid + '" height="' + (x.n ? h : 2) +
+      '" rx="3" fill="' + (x.n ? '#a3845c' : '#e7dccb') + '" onclick="explainDay(\'' + x.key + '\')"><title>' + dmy(x.key) + ': ' + x.n + '</title></rect>';
+    if (x.n && bw > 16) svg += '<text x="' + (X + bwid / 2) + '" y="' + (Y - 4) + '" font-size="11" text-anchor="middle" fill="#344054">' + x.n + '</text>';
+    if (days.length <= 16 || i % Math.ceil(days.length / 10) === 0) svg += '<text x="' + (X + bwid / 2) + '" y="' + (H - 8) + '" font-size="10" text-anchor="middle" fill="#98a2b3">' + x.key.slice(8) + '/' + x.key.slice(5, 7) + '</text>';
   });
   $('dTrend').innerHTML = svg + '</svg>';
 }
 
 function renderDonut() {
   const a = active();
-  const parts = [{ k: 'Finance', n: a.filter(r => r.type === 'Finance').length, c: '#0e9384' },
-                 { k: 'Cash', n: a.filter(r => r.type === 'Cash').length, c: '#f79009' }];
+  const parts = [{ k: 'Finance', n: a.filter(r => r.type === 'Finance').length, c: '#8b6b45' },
+                 { k: 'Cash', n: a.filter(r => r.type === 'Cash').length, c: '#d6c2a3' }];
   const tot = parts[0].n + parts[1].n;
   if (!tot) { $('dDonut').innerHTML = '<div class="note">No bookings in this period.</div>'; return; }
   const R = 70, r = 44, cx = 90, cy = 90;
@@ -1131,7 +1334,7 @@ function renderDonut() {
     svg += '<path d="M' + x1 + ' ' + y1 + ' A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + x2 + ' ' + y2 + ' L' + x3 + ' ' + y3 + ' A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + x4 + ' ' + y4 + ' Z" fill="' + p.c + '" onclick="explain(\'type_' + p.k + '\')"><title>' + p.k + ': ' + p.n + '</title></path>';
     ang = a2;
   });
-  svg += '<text x="90" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="#101828">' + tot + '</text><text x="90" y="106" text-anchor="middle" font-size="11" fill="#667085">bookings</text></svg>';
+  svg += '<text x="90" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="#2b2620">' + tot + '</text><text x="90" y="106" text-anchor="middle" font-size="11" fill="#667085">bookings</text></svg>';
   $('dDonut').innerHTML = '<div class="row" style="justify-content:center">' + svg + '</div><div class="legend" style="text-align:center">' +
     parts.map(p => '<span onclick="explain(\'type_' + p.k + '\')"><i style="background:' + p.c + '"></i>' + p.k + ' ' + p.n + ' (' + Math.round(p.n / tot * 100) + '%)</span>').join('') + '</div>';
 }
@@ -1154,21 +1357,21 @@ function renderGroup() {
   const fmtv = v => METRIC === 'count' ? v : rupee(v);
   window.__groups = list;
   $('dGroup').innerHTML = list.map((x, i) => '<div class="hbar" onclick="explainGroup(' + i + ')"><span>' + esc(x.name) + '</span><span class="t"><i style="width:' +
-    Math.round(Math.abs(x[METRIC]) / max * 100) + '%;background:' + (x[METRIC] < 0 ? '#f04438' : PAL[i % PAL.length]) + '"></i></span><span><b>' + fmtv(x[METRIC]) + '</b>' + (METRIC === 'count' ? '' : ' <span class="note">· ' + x.count + ' bkg</span>') + '</span></div>').join('');
+    Math.round(Math.abs(x[METRIC]) / max * 100) + '%;background:' + (x[METRIC] < 0 ? '#a8462a' : PAL[i % PAL.length]) + '"></i></span><span><b>' + fmtv(x[METRIC]) + '</b>' + (METRIC === 'count' ? '' : ' <span class="note">· ' + x.count + ' bkg</span>') + '</span></div>').join('');
 }
 function renderBoard() {
   const list = groups('sp').sort((a, b) => b.count - a.count || b.orp - a.orp);
   window.__board = list;
-  $('dBoard').innerHTML = list.length ? '<table class="tbl"><tr><th>Salesperson</th><th class="r">Bookings</th><th class="r">Sales value</th><th class="r">Profit</th><th class="r">Finance</th></tr>' +
-    list.map((x, i) => '<tr class="click" onclick="explainBoard(' + i + ')"><td>' + (i === 0 ? '🏆 ' : '') + esc(x.name) + '</td><td class="r">' + x.count + '</td><td class="r">' + rupee(x.orp) +
-      '</td><td class="r ' + (x.profit < 0 ? 'neg' : '') + '">' + rupee(x.profit) + '</td><td class="r">' + x.rows.filter(r => r.type === 'Finance').length + '</td></tr>').join('') + '</table>'
+  $('dBoard').innerHTML = list.length ? '<table class="tbl"><tr><th>Salesperson</th><th class="r">Bookings</th><th class="r">Sales value</th><th class="r">Profit</th><th class="r mh">Finance</th></tr>' +
+    list.map((x, i) => '<tr class="click" onclick="explainBoard(' + i + ')"><td>' + (i === 0 ? '★ ' : '') + esc(x.name) + '</td><td class="r">' + x.count + '</td><td class="r">' + rupee(x.orp) +
+      '</td><td class="r ' + (x.profit < 0 ? 'neg' : '') + '">' + rupee(x.profit) + '</td><td class="r mh">' + x.rows.filter(r => r.type === 'Finance').length + '</td></tr>').join('') + '</table>'
     : '<div class="note">No bookings in this period.</div>';
 }
 function renderRecent() {
   const list = active().slice(-12).reverse();
-  $('dRecent').innerHTML = list.length ? '<table class="tbl"><tr><th>A/c</th><th>Date</th><th>Customer</th><th>Vehicle</th><th>By</th><th class="r">ORP</th></tr>' +
-    list.map(r => '<tr class="click" onclick="reprintAc(\'' + esc(r.ac) + '\')"><td>' + esc(r.ac) + '</td><td>' + dmy(r.date) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.company + ' ' + r.model) +
-      '</td><td>' + esc(r.sp) + '</td><td class="r">' + rupee(r.orp) + '</td></tr>').join('') + '</table>'
+  $('dRecent').innerHTML = list.length ? '<table class="tbl"><tr><th>A/c</th><th>Customer and vehicle</th><th class="mh">By</th><th class="r">ORP</th></tr>' +
+    list.map(r => '<tr class="click" onclick="reprintAc(\'' + esc(r.ac) + '\')"><td>' + esc(r.ac) + '<br><span class="note">' + dmy(r.date).slice(0, 5) + '</span></td><td>' + esc(r.name) +
+      '<br><span class="note">' + esc(r.company + ' ' + r.model) + '</span></td><td class="mh">' + esc(r.sp) + '</td><td class="r">' + rupee(r.orp) + '</td></tr>').join('') + '</table>'
     : '<div class="note">No bookings in this period.</div>';
 }
 
