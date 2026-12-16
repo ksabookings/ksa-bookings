@@ -170,13 +170,15 @@
   .tally div { border:1px solid var(--b); border-radius:10px; padding:10px; background:#fff; }
   .tally b { display:block; font-size:18px; } .tally span { font-size:12px; color:var(--m); }
   .linkbtn { background:none; border:none; padding:0; color:var(--p); text-decoration:underline; font-size:14px; }
-  .wait { position:fixed; inset:0; z-index:200; background:rgba(246,241,232,.82); display:flex; align-items:center; justify-content:center; }
-  .wait.hide { display:none; }
-  .wait .box { background:var(--card); border:1px solid var(--b); border-radius:16px; padding:22px 26px; min-width:220px; max-width:80vw; text-align:center; box-shadow:0 8px 30px rgba(60,40,20,.12); }
-  .wait .spin { width:38px; height:38px; margin:0 auto 12px; border:4px solid var(--tint); border-top-color:var(--p); border-radius:50%; animation:spin .8s linear infinite; }
-  .wait .msg { font-size:17px; font-weight:600; color:var(--t); }
-  .wait .sub { font-size:13px; color:var(--m); margin-top:4px; }
+  .waitscr { position:fixed; inset:0; z-index:200; background:rgba(246,241,232,.82); display:flex; align-items:center; justify-content:center; }
+  .waitscr.hide { display:none; }
+  .waitscr .box { background:var(--card); border:1px solid var(--b); border-radius:16px; padding:22px 26px; min-width:220px; max-width:80vw; text-align:center; box-shadow:0 8px 30px rgba(60,40,20,.12); }
+  .waitscr .spin { width:38px; height:38px; margin:0 auto 12px; border:4px solid var(--tint); border-top-color:var(--p); border-radius:50%; animation:spin .8s linear infinite; }
+  .waitscr .msg { font-size:17px; font-weight:600; color:var(--t); }
+  .waitscr .sub { font-size:13px; color:var(--m); margin-top:4px; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  .backbar { margin:0 0 12px; display:flex; gap:8px; align-items:center; }
+  .backbar button { padding:9px 16px; font-size:15px; }
   @media print {
     header, .noprint { display:none !important; }
     body { background:#fff; }
@@ -198,16 +200,17 @@
   <!-- ================= HOME / LOGIN ================= -->
   <div id="vLogin" class="hide">
     <div class="card">
-      <h3>Login</h3>
+      <h3>Salesperson login</h3>
       <label class="l">Your 6-digit PIN</label>
       <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')login()">
       <p id="loginErr" class="err"></p>
       <button class="primary" onclick="login()" style="width:100%">Log in</button>
-      <div class="note" style="margin-top:6px">Salespeople and the cashier use their own PIN.</div>
+      <div class="note" style="margin-top:6px">Salesperson PIN. The cashier uses "Cash counter" below.</div>
       <div class="menu">
         <button onclick="openReprint()">Reprint a slip</button>
         <button onclick="openUpdate()">Update a booking (manager)</button>
         <button onclick="openCancel()">Cancel a booking or advance (manager)</button>
+        <button onclick="openCashier()">Cash counter (cashier)</button>
         <button onclick="openDash()">Owner dashboard</button>
       </div>
     </div>
@@ -227,11 +230,13 @@
       </div>
       <p id="chErr" class="err"></p>
       <button onclick="fromAdvance()">Start booking from this advance</button>
+      <div style="margin-top:20px;border-top:1px solid var(--b);padding-top:14px"><button onclick="logout()">Log out</button></div>
     </div>
   </div>
 
   <!-- ================= ADVANCE BOOKING ================= -->
   <div id="vAdv" class="hide">
+    <div class="backbar noprint"><button onclick="backToChoose()">← Back</button></div>
     <div class="card">
       <h3>Advance booking</h3>
       <div class="note" style="margin-bottom:10px">For a customer paying an advance before the vehicle is decided. The customer pays at the cash counter and the cashier confirms it. Later, use "Start booking from this advance" to make the full booking.</div>
@@ -247,13 +252,14 @@
         <div class="full"><label class="l">Remarks</label><textarea id="a_remarks" rows="2"></textarea></div>
       </div>
       <p id="aErr" class="err"></p>
-      <div class="row"><button class="primary" id="aSave" onclick="saveAdv()">Save advance</button><button onclick="goHome()">Back</button></div>
+      <div class="row"><button class="primary" id="aSave" onclick="saveAdv()">Save advance</button></div>
       <p class="note">You are logged out automatically after saving.</p>
     </div>
   </div>
 
   <!-- ================= BOOKING FORM ================= -->
   <div id="vForm" class="hide">
+    <div class="backbar noprint"><button onclick="backToChoose()">← Back</button><span class="note">Your entry is kept if you go back.</span></div>
     <div id="draftBanner" class="banner hide">
       <span id="draftText"></span>
       <div class="row"><button onclick="restoreDraft()">Restore it</button><button onclick="discardDraft()">Discard</button></div>
@@ -402,7 +408,7 @@
     <div id="slipMsg" class="banner noprint hide"></div>
     <div class="row noprint" style="margin-bottom:12px">
       <button class="primary" onclick="window.print()">Print</button>
-      <button class="wa" onclick="waShare()">Send on WhatsApp</button>
+      <button class="wa" id="slipWa" onclick="waShare()">Send on WhatsApp</button>
       <button onclick="goHome()">Done</button>
     </div>
     <div class="slip" id="slipBody"></div>
@@ -527,8 +533,17 @@
 
   <!-- ================= CASHIER ================= -->
   <div id="vCash" class="hide">
+    <div id="cLogin" class="card">
+      <h3>Cash counter</h3>
+      <label class="l">Cashier PIN</label>
+      <input id="cpin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')cashLogin()">
+      <p id="cLoginErr" class="err"></p>
+      <div class="row"><button class="primary" onclick="cashLogin()">Open cash counter</button><button onclick="show('vLogin')">Back</button></div>
+      <p class="note">Stays open on this device until you log out (or after 4 hours without use).</p>
+    </div>
+    <div id="cBody" class="hide">
     <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cash counter</h3><button onclick="loadCash()">Refresh</button></div>
+      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cash counter</h3><div class="row"><button onclick="loadCash()">Refresh</button><button onclick="cashLogout()">Log out</button></div></div>
       <div class="chipsrow" id="cTabs">
         <button data-c="queue" class="on" onclick="cashTab('queue')">To confirm <b id="cqN"></b></button>
         <button data-c="take" onclick="cashTab('take')">Take a payment</button>
@@ -567,6 +582,7 @@
     </div>
     <div class="cpane hide" data-c="today">
       <div class="card"><h3>Today's collection</h3><div class="note" style="margin-bottom:10px">Match the cash total with the cash drawer before closing.</div><div id="cTally"></div><div id="cToday"></div></div>
+    </div>
     </div>
   </div>
 
@@ -651,7 +667,7 @@
   </div>
 </div>
 
-<div id="wait" class="wait hide noprint" role="status" aria-live="polite"><div class="box"><div class="spin"></div><div class="msg" id="waitMsg">Please wait…</div><div class="sub" id="waitSub">Don't tap again, it's working.</div></div></div>
+<div id="wait" class="waitscr hide noprint" role="status" aria-live="polite"><div class="box"><div class="spin"></div><div class="msg" id="waitMsg">Please wait…</div><div class="sub" id="waitSub">Don't tap again, it's working.</div></div></div>
 
 <div id="overlay" class="overlay hide" onclick="if(event.target===this)closeDrawer()">
   <div class="drawer" id="drawer"></div>
@@ -664,6 +680,13 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzi-fe4iNTD_uMK38RdfKbJ
 const IN_GOOGLE = typeof google !== 'undefined' && google.script && google.script.run;
 
 let ROLE = '', ADV = null, CASH = null, cashTimer = null;
+// This tablet's own id, so the same tablet can always log back in with the same PIN.
+function devId() {
+  let d = null;
+  try { d = localStorage.getItem('ksa_dev'); } catch (e) {}
+  if (!d) { d = 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('ksa_dev', d); } catch (e) {} }
+  return d;
+}
 let RET = '', INIT = null, TOKEN = '', WHO = '', cArmed = false, LAST = null, U = null, pingTimer = null, draftTimer = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -783,15 +806,17 @@ window.onload = async () => {
     autocomplete($('a_colour'), () => L('Colour'), {});
     show('vLogin');
     if (IN_GOOGLE) {
-      try { google.script.url.getLocation(loc => { if ((loc.parameter || {}).view === 'dashboard') openDash(); }); } catch (e) {}
+      try { google.script.url.getLocation(loc => { const v = (loc.parameter || {}).view; if (v === 'dashboard') openDash(); else if (v === 'cashier' || store.get('ksa_cash')) openCashier(); }); } catch (e) {}
     } else if (new URLSearchParams(location.search).get('view') === 'dashboard') {
       openDash();
+    } else if (new URLSearchParams(location.search).get('view') === 'cashier' || store.get('ksa_cash')) {
+      openCashier();
     }
   } catch (e) { $('loading').textContent = 'Could not load: ' + errMsg(e); }
 };
 
 window.addEventListener('pagehide', () => {
-  if (!TOKEN) return;
+  if (!TOKEN || ROLE === 'Cashier') return; // the cash counter stays signed in on its own device
   try {
     if (!IN_GOOGLE && navigator.sendBeacon) {
       navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ fn: 'logout', args: [TOKEN] })], { type: 'text/plain' }));
@@ -914,25 +939,36 @@ function enhanceDate(inp) {
 async function login() {
   $('loginErr').textContent = '';
   try {
-    const s = await callRetry(null, 'login', $('pin').value.trim());
-    TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson';
+    const s = await callRetry(null, 'login', $('pin').value.trim(), devId());
     $('pin').value = '';
-    $('who').innerHTML = esc(WHO) + (ROLE === 'Cashier' ? ' · cash counter' : ' · <a href="#" onclick="goHome();return false">Menu</a>') +
-      ' · <a href="#" onclick="logout();return false">Log out</a>';
-    if (ROLE === 'Cashier') { openCash(); }
+    startSession(s);
+  } catch (e) { $('loginErr').textContent = errMsg(e); }
+}
+function startSession(s) {
+  {
+    TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson';
+    $('who').innerHTML = esc(WHO) + (ROLE === 'Cashier' ? ' · cash counter' : '') + ' · <a href="#" onclick="' + (ROLE === 'Cashier' ? 'cashLogout' : 'logout') + '();return false">Log out</a>';
+    if (ROLE === 'Cashier') { store.set('ksa_cash', { token: s.token, name: s.name, role: s.role }); openCash(); }
     else { ADV = null; $('chAdv').value = ''; $('chErr').textContent = ''; show('vChoose'); }
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (!TOKEN) return;
-      call('ping', TOKEN).catch(e => { endSession('You were logged out: ' + errMsg(e)); });
+      call('ping', TOKEN).catch(e => { if (!/internet|server did not answer|reach the server/i.test(errMsg(e))) endSession('You were logged out: ' + errMsg(e)); });
     }, 3 * 60000);
-  } catch (e) { $('loginErr').textContent = errMsg(e); }
+  }
+}
+function backToChoose() {
+  if ($('vForm').classList.contains('hide') === false) saveDraft();
+  ADV = null; $('chAdv').value = ''; $('chErr').textContent = '';
+  show(TOKEN ? 'vChoose' : 'vLogin');
 }
 function endSession(msg) {
   const wasCash = ROLE === 'Cashier';
+  if (wasCash) store.del('ksa_cash');
   TOKEN = ''; WHO = ''; ROLE = ''; $('who').textContent = ''; clearInterval(pingTimer); clearInterval(cashTimer);
   if (msg && !$('vForm').classList.contains('hide')) { saveDraft(); $('loginErr').textContent = msg; show('vLogin'); }
-  else if (msg && (wasCash || !$('vAdv').classList.contains('hide') || !$('vChoose').classList.contains('hide'))) { $('loginErr').textContent = msg; show('vLogin'); }
+  else if (msg && wasCash) { $('cLoginErr').textContent = msg; $('cBody').classList.add('hide'); $('cLogin').classList.remove('hide'); show('vCash'); }
+  else if (msg && (!$('vAdv').classList.contains('hide') || !$('vChoose').classList.contains('hide'))) { $('loginErr').textContent = msg; show('vLogin'); }
 }
 async function logout() {
   const t = TOKEN; endSession();
@@ -1203,6 +1239,7 @@ function tr(k, v) { return '<tr><td class="k">' + esc(k) + '</td><td>' + esc(v) 
 function sec(t) { return '<tr><td class="sec" colspan="2">' + esc(t) + '</td></tr>'; }
 function renderSlip(d, r) {
   LAST = { d: d, r: r };
+  $('slipWa').classList.remove('hide');
   const amt = v => (String(v == null ? '' : v).trim() === '' ? '' : rupee(num(v)));
   const plist = (r.payList || []).filter(p => p.status === 'Received' || p.status === 'Pending');
   const paid = r.payTotal || 0, pend = r.pending || 0;
@@ -1426,6 +1463,7 @@ async function fromAdvance() {
 function renderAdvSlip(x) {
   const d = x.d, r = x.r;
   LAST = { adv: true, d: d, r: r };
+  $('slipWa').classList.add('hide'); // the cashier sends the message once the money is received
   let h = (d.status === 'Cancelled' ? '<div class="stamp">CANCELLED</div>' : '') +
     '<h2>' + esc(INIT.business) + '</h2><div class="sub">Advance booking</div><table>';
   h += tr('Advance no.', d.ref) + tr('Date', dmy(d.date)) + tr('Salesperson', r.salesperson);
@@ -1459,7 +1497,34 @@ function waOpen(mobile, lines) {
 
 /* ---------- cashier ---------- */
 let CTAB = 'queue', CREF = null;
+// Separate cash counter screen, like the owner dashboard. Remembers the cashier on this device.
+async function openCashier() {
+  $('cLoginErr').textContent = '';
+  const saved = store.get('ksa_cash');
+  if (saved && saved.token) {
+    try { await call('ping', saved.token); startSession(saved); return; }
+    catch (e) { store.del('ksa_cash'); }
+  }
+  $('cBody').classList.add('hide'); $('cLogin').classList.remove('hide'); $('cpin').value = '';
+  show('vCash');
+  setTimeout(() => $('cpin').focus(), 50);
+}
+async function cashLogin() {
+  $('cLoginErr').textContent = '';
+  try {
+    const s = await callRetry(null, 'login', $('cpin').value.trim(), devId());
+    $('cpin').value = '';
+    if (s.role !== 'Cashier') { call('logout', s.token).catch(() => {}); $('cLoginErr').textContent = 'This is a salesperson PIN. Use the cashier PIN here.'; return; }
+    startSession(s);
+  } catch (e) { $('cLoginErr').textContent = errMsg(e); }
+}
+async function cashLogout() {
+  const t = TOKEN; endSession();
+  if (t) call('logout', t).catch(() => {});
+  $('cBody').classList.add('hide'); $('cLogin').classList.remove('hide'); show('vCash');
+}
 function openCash() {
+  $('cLogin').classList.add('hide'); $('cBody').classList.remove('hide');
   show('vCash'); cashTab('queue');
   loadCash();
   clearInterval(cashTimer);
@@ -1606,6 +1671,7 @@ function inWords(n) {
 }
 function renderReceipt(it) {
   LAST = { receipt: true, it: it };
+  $('slipWa').classList.remove('hide');
   const what = it.type === 'Customer' ? (it.ac ? 'Booking A/c No. ' + it.ac : 'Advance ' + it.adv) : (it.type + ' for A/c No. ' + it.ac);
   let h = '<h2>' + esc(INIT.business) + '</h2><div class="sub">Payment receipt</div><table>' +
     tr('Receipt no.', it.receipt || '—') + tr('Date', it.confirmedAt) + tr('Received from', it.name) + tr('Against', what) +
@@ -1622,11 +1688,20 @@ function renderReceipt(it) {
 }
 function waReceipt() {
   const it = LAST.it;
-  const lines = [INIT.business, 'Payment receipt ' + it.receipt, 'Received ' + rupee(it.amount) + ' by ' + it.mode + ' from ' + it.name,
-    'Against: ' + (it.ac ? 'Booking A/c No. ' + it.ac : 'Advance ' + it.adv)];
-  if (it.balance != null && it.ac) lines.push('Balance due: ' + rupee(it.balance));
-  lines.push('Thank you.');
-  call('findForPayment', TOKEN, it.ref).then(f => waOpen(f.mobile, lines)).catch(() => waOpen('', lines));
+  call('findForPayment', TOKEN, it.ref).then(f => {
+    let lines;
+    if (f.kind === 'adv') {
+      lines = [INIT.business, 'Advance booking ' + f.ref, 'Customer: ' + f.name, 'Vehicle: ' + f.vehicle,
+        'Advance received: ' + rupee(it.amount) + ' by ' + it.mode + ' (receipt ' + it.receipt + ')',
+        'Total advance received: ' + rupee(f.received), 'Please keep this advance number for your booking.', 'Thank you for choosing us.'];
+    } else {
+      lines = [INIT.business, 'Payment receipt ' + it.receipt, 'Received ' + rupee(it.amount) + ' by ' + it.mode + ' from ' + it.name,
+        'Against: Booking A/c No. ' + f.ref, 'Total received: ' + rupee(f.received)];
+      if (f.balance > 0) lines.push('Balance due: ' + rupee(f.balance));
+      lines.push('Thank you.');
+    }
+    waOpen(f.mobile, lines);
+  }).catch(e => { $('slipMsg').textContent = errMsg(e); $('slipMsg').classList.remove('hide'); });
 }
 
 /* ================= OWNER DASHBOARD ================= */
