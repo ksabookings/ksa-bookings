@@ -413,6 +413,7 @@
       <button class="wa" id="slipWa" onclick="waShare()">Send on WhatsApp</button>
       <button class="wa hide" id="rcptChat" onclick="rcptOpenChat()">① Open customer's chat</button>
       <button class="wa hide" id="rcptPdf" onclick="rcptSendPdf()">② Send receipt PDF</button>
+      <button class="hide" id="rcptSign" onclick="openSign()">Change signature</button>
       <button onclick="goHome()">Done</button>
     </div>
     <div id="rcptHelp" class="note noprint hide" style="margin:-4px 0 12px"></div>
@@ -1704,32 +1705,42 @@ function openSign(thenSend) {
   $('drawer').innerHTML = '<div class="top c-green"><button class="close" onclick="closeDrawer()">Close</button><div class="k" style="font-weight:600">My signature</div></div>' +
     '<div class="how">' + (thenSend ? '<p><b>Add your signature once.</b> It goes on every receipt PDF you send.</p>' : '') +
     '<p class="note">Sign inside the box with your finger or a stylus.</p><canvas id="sigCv" class="sigpad"></canvas>' +
-    '<div class="row" style="margin-top:10px"><button class="primary" onclick="saveSign(' + (thenSend ? 'true' : 'false') + ')">Save signature</button><button onclick="clearSign()">Clear</button></div>' +
-    (mySign() ? '<p class="note" style="margin-top:12px">Saved signature:</p><img src="' + mySign() + '" style="height:60px;border:1px solid var(--b);border-radius:8px;background:#fff">' : '') + '</div>';
+    '<div class="row" style="margin-top:10px"><button class="primary" onclick="saveSign(' + (thenSend ? 'true' : 'false') + ')">Save signature</button><button onclick="clearSign()">Clear box</button>' +
+    (mySign() ? '<button onclick="deleteSign()">Delete saved signature</button>' : '') + '</div>' +
+    (mySign() ? '<p class="note" style="margin-top:12px">Current signature (a new one replaces it):</p><img src="' + mySign() + '" style="height:60px;border:1px solid var(--b);border-radius:8px;background:#fff">' : '') + '</div>';
   $('overlay').classList.remove('hide');
   const cv = $('sigCv'), r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
   cv.width = Math.max(300, r.width) * k; cv.height = 180 * k;
   const g = cv.getContext('2d'); g.scale(k, k); g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#1f2a5a';
-  let down = false, drawn = false;
+  let down = false;
+  cv.dataset.ink = '0';
   const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  cv.onpointerdown = e => { down = true; drawn = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); g.beginPath(); g.moveTo(x, y); };
+  cv.onpointerdown = e => { down = true; cv.dataset.ink = '1'; try { cv.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pt(e); g.beginPath(); g.moveTo(x, y); };
   cv.onpointermove = e => { if (!down) return; const [x, y] = pt(e); g.lineTo(x, y); g.stroke(); };
   cv.onpointerup = cv.onpointercancel = () => { down = false; };
-  cv.hasInk = () => drawn;
 }
-function clearSign() { const cv = $('sigCv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hasInk = () => false; }
+function deleteSign() {
+  store.del('ksa_sign');
+  closeDrawer();
+  if (LAST && LAST.receipt && !$('vSlip').classList.contains('hide')) renderReceipt(LAST.it);
+}
+function clearSign() {
+  const cv = $('sigCv'), g = cv.getContext('2d');
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.restore();
+  cv.dataset.ink = '0';
+}
 function saveSign(thenSend) {
   const cv = $('sigCv');
-  if (!cv.hasInk || !cv.hasInk()) { alertNote('Sign inside the box first.'); return; }
+  if (cv.dataset.ink !== '1') { alertNote('Sign inside the box first.'); return; }
   store.set('ksa_sign', { name: WHO, img: cv.toDataURL('image/png') });
   closeDrawer();
-  if (LAST && LAST.receipt) renderReceipt(LAST.it);
+  if (LAST && LAST.receipt && !$('vSlip').classList.contains('hide')) renderReceipt(LAST.it);
   if (thenSend) rcptSendPdf();
 }
 function alertNote(t) { const n = $('drawer').querySelector('.how .note'); if (n) { n.textContent = t; n.style.color = 'var(--er)'; } }
 
 function rcptButtons(on) {
-  ['rcptChat', 'rcptPdf'].forEach(id => $(id).classList.toggle('hide', !on));
+  ['rcptChat', 'rcptPdf', 'rcptSign'].forEach(id => $(id).classList.toggle('hide', !on));
   $('rcptHelp').classList.toggle('hide', !on);
   if (on) $('rcptHelp').textContent = canShareFiles() ? 'Tap ① to open the customer\'s WhatsApp chat, come back, then tap ② and pick that chat (it will be at the top).'
     : 'On this computer: ② downloads the PDF and opens the customer\'s WhatsApp chat. Drag the downloaded PDF into the chat.';
