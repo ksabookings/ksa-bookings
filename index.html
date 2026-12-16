@@ -177,6 +177,8 @@
   .waitscr .msg { font-size:17px; font-weight:600; color:var(--t); }
   .waitscr .sub { font-size:13px; color:var(--m); margin-top:4px; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  .sigpad { width:100%; height:180px; border:1px dashed var(--p); border-radius:10px; background:#fff; touch-action:none; display:block; }
+  .sigimg { height:46px; display:block; margin-left:auto; }
   .backbar { margin:0 0 12px; display:flex; gap:8px; align-items:center; }
   .backbar button { padding:9px 16px; font-size:15px; }
   @media print {
@@ -409,8 +411,11 @@
     <div class="row noprint" style="margin-bottom:12px">
       <button class="primary" onclick="window.print()">Print</button>
       <button class="wa" id="slipWa" onclick="waShare()">Send on WhatsApp</button>
+      <button class="wa hide" id="rcptChat" onclick="rcptOpenChat()">① Open customer's chat</button>
+      <button class="wa hide" id="rcptPdf" onclick="rcptSendPdf()">② Send receipt PDF</button>
       <button onclick="goHome()">Done</button>
     </div>
+    <div id="rcptHelp" class="note noprint hide" style="margin:-4px 0 12px"></div>
     <div class="slip" id="slipBody"></div>
   </div>
 
@@ -543,7 +548,7 @@
     </div>
     <div id="cBody" class="hide">
     <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cash counter</h3><div class="row"><button onclick="loadCash()">Refresh</button><button onclick="cashLogout()">Log out</button></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cash counter</h3><div class="row"><button onclick="loadCash()">Refresh</button><button onclick="openSign()">My signature</button><button onclick="cashLogout()">Log out</button></div></div>
       <div class="chipsrow" id="cTabs">
         <button data-c="queue" class="on" onclick="cashTab('queue')">To confirm <b id="cqN"></b></button>
         <button data-c="take" onclick="cashTab('take')">Take a payment</button>
@@ -1239,7 +1244,7 @@ function tr(k, v) { return '<tr><td class="k">' + esc(k) + '</td><td>' + esc(v) 
 function sec(t) { return '<tr><td class="sec" colspan="2">' + esc(t) + '</td></tr>'; }
 function renderSlip(d, r) {
   LAST = { d: d, r: r };
-  $('slipWa').classList.remove('hide');
+  $('slipWa').classList.remove('hide'); rcptButtons(false);
   const amt = v => (String(v == null ? '' : v).trim() === '' ? '' : rupee(num(v)));
   const plist = (r.payList || []).filter(p => p.status === 'Received' || p.status === 'Pending');
   const paid = r.payTotal || 0, pend = r.pending || 0;
@@ -1464,6 +1469,7 @@ function renderAdvSlip(x) {
   const d = x.d, r = x.r;
   LAST = { adv: true, d: d, r: r };
   $('slipWa').classList.add('hide'); // the cashier sends the message once the money is received
+  rcptButtons(false);
   let h = (d.status === 'Cancelled' ? '<div class="stamp">CANCELLED</div>' : '') +
     '<h2>' + esc(INIT.business) + '</h2><div class="sub">Advance booking</div><table>';
   h += tr('Advance no.', d.ref) + tr('Date', dmy(d.date)) + tr('Salesperson', r.salesperson);
@@ -1670,8 +1676,8 @@ function inWords(n) {
   return parts.join(' ');
 }
 function renderReceipt(it) {
-  LAST = { receipt: true, it: it };
-  $('slipWa').classList.remove('hide');
+  LAST = { receipt: true, it: it, info: null };
+  $('slipWa').classList.add('hide'); rcptButtons(true);
   const what = it.type === 'Customer' ? (it.ac ? 'Booking A/c No. ' + it.ac : 'Advance ' + it.adv) : (it.type + ' for A/c No. ' + it.ac);
   let h = '<h2>' + esc(INIT.business) + '</h2><div class="sub">Payment receipt</div><table>' +
     tr('Receipt no.', it.receipt || '—') + tr('Date', it.confirmedAt) + tr('Received from', it.name) + tr('Against', what) +
@@ -1679,29 +1685,158 @@ function renderReceipt(it) {
     tr('Mode', it.mode + (it.txn ? ' · Ref. ' + it.txn : ''));
   if (it.totalReceived) h += tr('Total received so far', rupee(it.totalReceived));
   if (it.balance != null && it.ac) h += tr('Balance due', rupee(it.balance));
-  h += '</table><div class="sign"><span>Customer signature</span><span>Cashier: ' + esc(it.confirmedBy) + '</span></div>';
+  const sg = mySign(it.confirmedBy);
+  h += '</table><div class="sign"><span>Customer signature</span><span>' + (sg ? '<img class="sigimg" src="' + sg + '" alt="">' : '') + 'Cashier: ' + esc(it.confirmedBy) + '</span></div>';
   $('slipBody').innerHTML = h;
   $('slipMsg').textContent = 'Receipt ' + (it.receipt || '') + ' saved.';
   $('slipMsg').classList.remove('hide');
   RET = 'vCash';
   show('vSlip');
 }
-function waReceipt() {
-  const it = LAST.it;
-  call('findForPayment', TOKEN, it.ref).then(f => {
-    let lines;
-    if (f.kind === 'adv') {
-      lines = [INIT.business, 'Advance booking ' + f.ref, 'Customer: ' + f.name, 'Vehicle: ' + f.vehicle,
-        'Advance received: ' + rupee(it.amount) + ' by ' + it.mode + ' (receipt ' + it.receipt + ')',
-        'Total advance received: ' + rupee(f.received), 'Please keep this advance number for your booking.', 'Thank you for choosing us.'];
-    } else {
-      lines = [INIT.business, 'Payment receipt ' + it.receipt, 'Received ' + rupee(it.amount) + ' by ' + it.mode + ' from ' + it.name,
-        'Against: Booking A/c No. ' + f.ref, 'Total received: ' + rupee(f.received)];
-      if (f.balance > 0) lines.push('Balance due: ' + rupee(f.balance));
-      lines.push('Thank you.');
-    }
+function waReceipt() { rcptOpenChat(); }
+
+/* ---------- receipt as a PDF on WhatsApp ----------
+   WhatsApp's free link can only carry text. So: ① open the customer's chat (works for unsaved numbers),
+   ② share the receipt PDF; the chat is then at the top of WhatsApp's list. */
+/* ---------- cashier's signature: drawn once on this device, printed on every receipt PDF ---------- */
+function mySign(name) { const s = store.get('ksa_sign'); return s && s.name === (name || WHO) ? s.img : ''; }
+function openSign(thenSend) {
+  $('drawer').innerHTML = '<div class="top c-green"><button class="close" onclick="closeDrawer()">Close</button><div class="k" style="font-weight:600">My signature</div></div>' +
+    '<div class="how">' + (thenSend ? '<p><b>Add your signature once.</b> It goes on every receipt PDF you send.</p>' : '') +
+    '<p class="note">Sign inside the box with your finger or a stylus.</p><canvas id="sigCv" class="sigpad"></canvas>' +
+    '<div class="row" style="margin-top:10px"><button class="primary" onclick="saveSign(' + (thenSend ? 'true' : 'false') + ')">Save signature</button><button onclick="clearSign()">Clear</button></div>' +
+    (mySign() ? '<p class="note" style="margin-top:12px">Saved signature:</p><img src="' + mySign() + '" style="height:60px;border:1px solid var(--b);border-radius:8px;background:#fff">' : '') + '</div>';
+  $('overlay').classList.remove('hide');
+  const cv = $('sigCv'), r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  cv.width = Math.max(300, r.width) * k; cv.height = 180 * k;
+  const g = cv.getContext('2d'); g.scale(k, k); g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#1f2a5a';
+  let down = false, drawn = false;
+  const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { down = true; drawn = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); g.beginPath(); g.moveTo(x, y); };
+  cv.onpointermove = e => { if (!down) return; const [x, y] = pt(e); g.lineTo(x, y); g.stroke(); };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  cv.hasInk = () => drawn;
+}
+function clearSign() { const cv = $('sigCv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hasInk = () => false; }
+function saveSign(thenSend) {
+  const cv = $('sigCv');
+  if (!cv.hasInk || !cv.hasInk()) { alertNote('Sign inside the box first.'); return; }
+  store.set('ksa_sign', { name: WHO, img: cv.toDataURL('image/png') });
+  closeDrawer();
+  if (LAST && LAST.receipt) renderReceipt(LAST.it);
+  if (thenSend) rcptSendPdf();
+}
+function alertNote(t) { const n = $('drawer').querySelector('.how .note'); if (n) { n.textContent = t; n.style.color = 'var(--er)'; } }
+
+function rcptButtons(on) {
+  ['rcptChat', 'rcptPdf'].forEach(id => $(id).classList.toggle('hide', !on));
+  $('rcptHelp').classList.toggle('hide', !on);
+  if (on) $('rcptHelp').textContent = canShareFiles() ? 'Tap ① to open the customer\'s WhatsApp chat, come back, then tap ② and pick that chat (it will be at the top).'
+    : 'On this computer: ② downloads the PDF and opens the customer\'s WhatsApp chat. Drag the downloaded PDF into the chat.';
+}
+function canShareFiles() {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
+}
+async function rcptInfo() {
+  if (LAST.info) return LAST.info;
+  LAST.info = await call('findForPayment', TOKEN, LAST.it.ref);
+  return LAST.info;
+}
+async function rcptOpenChat() {
+  try {
+    const it = LAST.it, f = await rcptInfo();
+    const biz = INIT.business;
+    const lines = f.kind === 'adv'
+      ? ['Dear ' + f.name + ',', 'Thank you for booking with ' + biz + '! 🙏',
+         'We have received your advance of ' + rupee(it.amount) + ' for the ' + f.vehicle + '.',
+         'Advance no.: ' + f.ref + ' (please keep this for your booking)']
+      : ['Dear ' + f.name + ',', 'Thank you for booking with ' + biz + '! 🙏',
+         'We have received ' + rupee(it.amount) + ' for your ' + f.vehicle + ' (Booking A/c No. ' + f.ref + ').'];
     waOpen(f.mobile, lines);
-  }).catch(e => { $('slipMsg').textContent = errMsg(e); $('slipMsg').classList.remove('hide'); });
+  } catch (e) { $('slipMsg').textContent = errMsg(e); $('slipMsg').classList.remove('hide'); }
+}
+function loadPdfMaker() {
+  if (window.jspdf) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    sc.onload = () => res(); sc.onerror = () => rej(new Error('Could not load the PDF maker. Check the internet and try again.'));
+    document.head.appendChild(sc);
+  });
+}
+const rs = n => 'Rs. ' + Math.round(n).toLocaleString('en-IN');
+function receiptPdf(it, f) {
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a5' }); // 148 x 210
+  const W = 148, M = 12, brown = [139, 107, 69], ink = [43, 38, 32], soft = [125, 114, 100], line = [231, 220, 203];
+  doc.setFillColor(246, 241, 232); doc.rect(0, 0, W, 30, 'F');
+  doc.setFillColor(...brown); doc.rect(0, 30, W, 1.2, 'F');
+  doc.setTextColor(...ink); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+  doc.text(INIT.business, W / 2, 13, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...brown);
+  doc.text('PAYMENT RECEIPT', W / 2, 21, { align: 'center', charSpace: 1.2 });
+  let y = 42;
+  doc.setFontSize(9); doc.setTextColor(...soft);
+  doc.text('Receipt no.', M, y); doc.text('Date', W - M, y, { align: 'right' });
+  y += 6; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...ink);
+  doc.text(it.receipt || '-', M, y); doc.text(it.confirmedAt || '', W - M, y, { align: 'right' });
+  // amount box
+  y += 8; doc.setFillColor(246, 241, 232); doc.setDrawColor(...line); doc.roundedRect(M, y, W - 2 * M, 24, 3, 3, 'FD');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...soft); doc.text('Amount received', M + 5, y + 7);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...brown); doc.text(rs(it.amount), M + 5, y + 16);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...ink);
+  doc.text(doc.splitTextToSize('Rupees ' + inWords(it.amount) + ' only', W - 2 * M - 10), M + 5, y + 21);
+  y += 32;
+  const rows = [['Received from', it.name], ['Mobile', f.mobile],
+    ['Against', f.kind === 'adv' ? 'Advance booking ' + f.ref : 'Booking A/c No. ' + f.ref], ['Vehicle', f.vehicle],
+    ['Payment mode', it.mode + (it.txn ? ' (Ref. ' + it.txn + ')' : '')]];
+  if (f.kind === 'adv') rows.push(['Advance received so far', rs(f.received)]);
+  else {
+    rows.push(['On-road price', rs(f.orp)], ['Received so far', rs(f.received)]);
+    if (f.balance > 0) rows.push(['Balance due', rs(f.balance)]);
+  }
+  rows.forEach(([k, v], i) => {
+    doc.setDrawColor(...line); doc.line(M, y + 3, W - M, y + 3);
+    doc.setFontSize(9.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(...soft); doc.text(k, M, y);
+    doc.setTextColor(...ink); doc.setFont('helvetica', i === 0 || /Balance/.test(k) ? 'bold' : 'normal');
+    doc.text(doc.splitTextToSize(String(v || ''), 80), W - M, y, { align: 'right' });
+    y += 9;
+  });
+  if (f.kind === 'adv') {
+    y += 2; doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(...soft);
+    doc.text('Please keep the advance number ' + f.ref + '. It is used when your vehicle is booked.', M, y);
+  }
+  // signature and footer
+  y = 182;
+  const sig = mySign(it.confirmedBy);
+  if (sig) { try { doc.addImage(sig, 'PNG', W - M - 45, y - 17, 45, 15); } catch (e) {} }
+  doc.setDrawColor(...soft); doc.line(W - M - 45, y, W - M, y);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...ink);
+  doc.text('Cashier: ' + (it.confirmedBy || ''), W - M, y + 5, { align: 'right' });
+  doc.setFontSize(7.5); doc.setTextColor(...soft);
+  doc.text('Authorised signatory', W - M, y + 9.5, { align: 'right' });
+  doc.setFillColor(...brown); doc.rect(0, 200, W, 10, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(8);
+  doc.text('Thank you for choosing ' + INIT.business.replace(/\.$/, '') + '. This is a computer-generated receipt.', W / 2, 206, { align: 'center' });
+  return doc.output('blob');
+}
+async function rcptSendPdf() {
+  if (!mySign(LAST.it.confirmedBy)) { openSign(true); return; }
+  try {
+    await loadPdfMaker();
+    const it = LAST.it, f = await rcptInfo();
+    const blob = receiptPdf(it, f);
+    const name = 'Receipt ' + (it.receipt || '') + ' - ' + it.name.replace(/[^A-Za-z0-9 ]/g, '') + '.pdf';
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (canShareFiles()) {
+      await navigator.share({ files: [file], title: 'Receipt ' + it.receipt });
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      waOpen(f.mobile, [INIT.business, 'Your payment receipt ' + it.receipt + ' is attached.']);
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // closed the share menu
+    $('slipMsg').textContent = errMsg(e); $('slipMsg').classList.remove('hide');
+  }
 }
 
 /* ================= OWNER DASHBOARD ================= */
