@@ -170,6 +170,13 @@
   .tally div { border:1px solid var(--b); border-radius:10px; padding:10px; background:#fff; }
   .tally b { display:block; font-size:18px; } .tally span { font-size:12px; color:var(--m); }
   .linkbtn { background:none; border:none; padding:0; color:var(--p); text-decoration:underline; font-size:14px; }
+  .wait { position:fixed; inset:0; z-index:200; background:rgba(246,241,232,.82); display:flex; align-items:center; justify-content:center; }
+  .wait.hide { display:none; }
+  .wait .box { background:var(--card); border:1px solid var(--b); border-radius:16px; padding:22px 26px; min-width:220px; max-width:80vw; text-align:center; box-shadow:0 8px 30px rgba(60,40,20,.12); }
+  .wait .spin { width:38px; height:38px; margin:0 auto 12px; border:4px solid var(--tint); border-top-color:var(--p); border-radius:50%; animation:spin .8s linear infinite; }
+  .wait .msg { font-size:17px; font-weight:600; color:var(--t); }
+  .wait .sub { font-size:13px; color:var(--m); margin-top:4px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
   @media print {
     header, .noprint { display:none !important; }
     body { background:#fff; }
@@ -577,7 +584,7 @@
       <div class="dbar">
         <div class="dtop">
           <div><div class="dtitle">Sales overview</div><div class="dsub" id="dSub"></div></div>
-          <div class="dicons"><button class="icon" onclick="loadDash()" title="Refresh" aria-label="Refresh">&#x21bb;</button><button class="icon" onclick="dashLogout()" title="Sign out" aria-label="Sign out">&#x2715;</button></div>
+          <div class="dicons"><button class="icon" onclick="loadDash(true)" title="Refresh" aria-label="Refresh">&#x21bb;</button><button class="icon" onclick="dashLogout()" title="Sign out" aria-label="Sign out">&#x2715;</button></div>
         </div>
         <div class="chipsrow" id="dRange">
           <button data-r="today" onclick="setRange('today')">Today</button>
@@ -644,6 +651,8 @@
   </div>
 </div>
 
+<div id="wait" class="wait hide noprint" role="status" aria-live="polite"><div class="box"><div class="spin"></div><div class="msg" id="waitMsg">Please wait…</div><div class="sub" id="waitSub">Don't tap again, it's working.</div></div></div>
+
 <div id="overlay" class="overlay hide" onclick="if(event.target===this)closeDrawer()">
   <div class="drawer" id="drawer"></div>
 </div>
@@ -673,7 +682,40 @@ const store = {
 
 function errMsg(e) { return String((e && e.message) || e).replace(/^Exception:\s*/, '').replace(/^Error:\s*/, ''); }
 
+/* ---------- "Please wait" screen: shows the moment a button is tapped, blocks double taps ---------- */
+const WAIT_TEXT = {
+  login: 'Logging in…', getInit: 'Opening…', saveBooking: 'Saving booking…', saveAdvance: 'Saving advance…',
+  getAdvanceForBooking: 'Opening advance…', getSlip: 'Opening slip…', getBookingForUpdate: 'Opening booking…',
+  updateBooking: 'Saving changes…', findBooking: 'Finding booking…', cancelBooking: 'Cancelling…',
+  ownerLogin: 'Opening dashboard…', getDashboard: 'Loading dashboard…', cashHome: 'Loading…', cashOther: 'Loading…',
+  confirmPayment: 'Saving receipt…', rejectPayment: 'Saving…', findForPayment: 'Finding…', takePayment: 'Saving receipt…',
+  markDisbursement: 'Saving…', markExchange: 'Saving…', getReceipt: 'Opening receipt…'
+};
+let WAIT_N = 0, QUIET = 0, waitTimer = null;
+function waitOn(fn) {
+  WAIT_N++;
+  $('waitMsg').textContent = WAIT_TEXT[fn] || 'Please wait…';
+  $('waitSub').textContent = "Don't tap again, it's working.";
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  clearTimeout(waitTimer);
+  waitTimer = setTimeout(() => { if (WAIT_N > 0) $('wait').classList.remove('hide'); }, 120);
+}
+function waitOff() {
+  WAIT_N = Math.max(0, WAIT_N - 1);
+  if (!WAIT_N) { clearTimeout(waitTimer); $('wait').classList.add('hide'); }
+}
+function waitNote(t) { $('waitSub').textContent = t; }
+// Background refreshes (keep-alive, auto refresh) run without the wait screen.
+function quietly(f) { QUIET++; try { return f(); } finally { QUIET--; } }
+
 function call(fn) {
+  const show = !QUIET && fn !== 'ping' && fn !== 'logout';
+  if (show) waitOn(fn);
+  const p = rawCall.apply(null, arguments);
+  return show ? p.then(v => { waitOff(); return v; }, e => { waitOff(); throw e; }) : p;
+}
+
+function rawCall(fn) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (IN_GOOGLE) {
     return new Promise((res, rej) => {
@@ -693,6 +735,23 @@ function call(fn) {
     return r.json();
   }, e => { throw new Error('No internet connection, or the server did not answer. Try again.'); })
     .then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+}
+
+// Retries when the server is busy. Safe: a BUSY answer means nothing was saved.
+async function callRetry(onWait, fn) {
+  const args = Array.prototype.slice.call(arguments, 2);
+  for (let i = 0; ; i++) {
+    try { return await call.apply(null, [fn].concat(args)); }
+    catch (e) {
+      const m = errMsg(e);
+      const busy = /^BUSY:|Lock timeout|too many simultaneous|Service invoked too many/i.test(m);
+      if (!busy || i >= 4) throw new Error(busy ? 'The system is very busy. Please press the button again.' : m);
+      if (onWait) onWait(i + 1);
+      waitOn(fn); waitNote('Busy right now, trying again by itself (' + (i + 1) + ')…');
+      await new Promise(r => setTimeout(r, 1500 + Math.random() * 2500));
+      waitOff();
+    }
+  }
 }
 
 function show(v) {
@@ -855,7 +914,7 @@ function enhanceDate(inp) {
 async function login() {
   $('loginErr').textContent = '';
   try {
-    const s = await call('login', $('pin').value.trim());
+    const s = await callRetry(null, 'login', $('pin').value.trim());
     TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson';
     $('pin').value = '';
     $('who').innerHTML = esc(WHO) + (ROLE === 'Cashier' ? ' · cash counter' : ' · <a href="#" onclick="goHome();return false">Menu</a>') +
@@ -1122,7 +1181,7 @@ async function save() {
     d.token = TOKEN;
     const f = $('rentFile').files[0];
     if (d.house === 'Rented' && f) d.file = await readFile(f);
-    const res = await call('saveBooking', d);
+    const res = await callRetry(n => { $('saveBtn').textContent = 'Busy, trying again (' + n + ')…'; }, 'saveBooking', d);
     delete d.file; delete d.token;
     ADV = null;
     store.del('ksa_draft');
@@ -1269,7 +1328,7 @@ async function saveUpdate() {
    'balanceDueDate', 'regNo', 'rcDate', 'rtoTaxPaid', 'dpCheque', 'remarks'].forEach(k => { u[k] = $('u_' + k).value.trim(); });
   $('uSaveBtn').disabled = true;
   try {
-    const res = await call('updateBooking', U.d.acNo, $('uPin').value.trim(), u);
+    const res = await callRetry(null, 'updateBooking', U.d.acNo, $('uPin').value.trim(), u);
     $('uOk').textContent = res.changed.length ? 'Saved. Changed: ' + res.changed.filter(c => !/^Payment \d/.test(c) || /Amount$/.test(c)).join(', ') +
       '\nBalance due now ' + rupee(res.balance || 0) + '.' : 'Nothing changed.';
     if (ch) { $('uChBox').classList.add('hide'); U.d.chassis = ch; }
@@ -1309,7 +1368,7 @@ async function doCancel() {
   if (!cArmed) { cArmed = true; $('cBtn').textContent = 'Tap again to confirm'; return; }
   $('cBtn').disabled = true;
   try {
-    const c = await call('cancelBooking', $('cAc').value.trim(), $('mpin').value.trim(), $('cReason').value, $('cRemarks').value);
+    const c = await callRetry(null, 'cancelBooking', $('cAc').value.trim(), $('mpin').value.trim(), $('cReason').value, $('cRemarks').value);
     const adv = c.kind === 'adv';
     $('cSlip').innerHTML = '<h2>' + esc(INIT.business) + '</h2><div class="sub">' + (adv ? 'Advance cancellation' : 'Booking cancellation') + '</div><table>' +
       (adv ? tr('Cancelled advance', c.acNo) : tr('Cancellation no.', c.cancelNo) + tr('Cancelled booking A/c No.', c.acNo)) + tr('Customer', c.name) +
@@ -1345,7 +1404,7 @@ async function saveAdv() {
   if (!TOKEN) { $('loginErr').textContent = 'Please log in again.'; show('vLogin'); return; }
   $('aSave').disabled = true; $('aSave').textContent = 'Saving…';
   try {
-    const res = await call('saveAdvance', d);
+    const res = await callRetry(n => { $('aSave').textContent = 'Busy, trying again (' + n + ')…'; }, 'saveAdvance', d);
     endSession();
     renderAdvSlip(res);
     $('slipMsg').textContent = 'Saved as ' + res.d.ref + '. Send the customer to the cash counter. You have been logged out.';
@@ -1404,17 +1463,23 @@ function openCash() {
   show('vCash'); cashTab('queue');
   loadCash();
   clearInterval(cashTimer);
-  cashTimer = setInterval(() => { if (TOKEN && ROLE === 'Cashier' && !$('vCash').classList.contains('hide') && $('overlay').classList.contains('hide')) loadCash(true); }, 30000);
+  cashTimer = setInterval(() => { if (TOKEN && ROLE === 'Cashier' && !$('vCash').classList.contains('hide') && $('overlay').classList.contains('hide')) quietly(() => loadCash(true)); }, 30000);
 }
 function cashTab(t) {
   CTAB = t;
   document.querySelectorAll('#cTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === t));
   document.querySelectorAll('#vCash .cpane').forEach(p => p.classList.toggle('hide', p.dataset.c !== t));
   if (t === 'take') { fill('tMode', L('Payment Mode')); setTimeout(() => $('tRef').focus(), 50); }
+  if (t === 'other') loadOther();
+}
+async function loadOther() {
+  $('cFin').innerHTML = $('cExch').innerHTML = '<div class="note" style="margin-top:8px">Loading…</div>';
+  try { const o = await call('cashOther', TOKEN); CASH = Object.assign(CASH || {}, o); renderOther(); }
+  catch (e) { $('cashErr').textContent = errMsg(e); }
 }
 async function loadCash(quiet) {
   if (!quiet) $('cashErr').textContent = '';
-  try { CASH = await call('cashHome', TOKEN); renderCash(); }
+  try { const h = await call('cashHome', TOKEN); CASH = Object.assign(CASH || {}, h); renderCash(); }
   catch (e) { const m = errMsg(e); if (/log in again|logged out/i.test(m)) { endSession(m); } else $('cashErr').textContent = m; }
 }
 function renderCash() {
@@ -1425,11 +1490,7 @@ function renderCash() {
     '<div class="note">Entered by ' + esc(p.by) + ' · ' + esc(p.at) + '</div>' +
     '<div class="row"><button class="primary" onclick="openConfirm(\'' + esc(p.id) + '\')">Received</button><button onclick="openReject(\'' + esc(p.id) + '\')">Not received</button></div></div>').join('')
     : '<div class="note">Nothing waiting. New entries appear here by themselves.</div>';
-  const other = (list, kind) => list.length ? '<table class="tbl">' + list.map(x => '<tr><td><b>A/c ' + esc(x.ac) + '</b> · ' + esc(x.name) +
-    '<br><span class="note">' + esc(x.who || '') + ' · ' + esc(x.vehicle) + ' · ' + dmy(x.date) + '</span></td><td class="r"><b>' + (x.amount ? rupee(x.amount) : '—') +
-    '</b><br><button class="linkbtn" onclick="openOther(\'' + kind + '\',\'' + esc(x.ac) + '\')">Mark received</button></td></tr>').join('') + '</table>' : '<div class="note" style="margin-top:8px">Nothing pending.</div>';
-  $('cFin').innerHTML = other(CASH.fin, 'fin');
-  $('cExch').innerHTML = other(CASH.exch, 'exch');
+  renderOther();
   const rec = CASH.today.filter(p => p.status === 'Received'), byMode = {};
   rec.forEach(p => { const k = p.type === 'Customer' ? p.mode : (p.type === 'Disbursement' ? 'Finance (bank)' : 'Exchanger'); byMode[k] = (byMode[k] || 0) + p.amount; });
   const total = rec.reduce((a, p) => a + p.amount, 0);
@@ -1440,6 +1501,14 @@ function renderCash() {
     '<br><span class="note">' + esc(p.confirmedAt.slice(11)) + '</span></td><td>' + esc(p.name) + ' · ' + esc(p.ref) + '<br><span class="note">' + esc(p.type === 'Customer' ? p.mode : p.type) +
     (p.txn ? ' · ' + esc(p.txn) : '') + ' · ' + esc(p.confirmedBy) + '</span></td><td class="r">' + (p.status === 'Received' ? rupee(p.amount) : stTag(p.status)) + '</td></tr>').join('') + '</table>'
     : '<div class="note">Nothing received yet today.</div>';
+}
+function renderOther() {
+  if (!CASH || !CASH.fin) return;
+  const other = (list, kind) => list.length ? '<table class="tbl">' + list.map(x => '<tr><td><b>A/c ' + esc(x.ac) + '</b> · ' + esc(x.name) +
+    '<br><span class="note">' + esc(x.who || '') + ' · ' + esc(x.vehicle) + ' · ' + dmy(x.date) + '</span></td><td class="r"><b>' + (x.amount ? rupee(x.amount) : '—') +
+    '</b><br><button class="linkbtn" onclick="openOther(\'' + kind + '\',\'' + esc(x.ac) + '\')">Mark received</button></td></tr>').join('') + '</table>' : '<div class="note" style="margin-top:8px">Nothing pending.</div>';
+  $('cFin').innerHTML = other(CASH.fin, 'fin');
+  $('cExch').innerHTML = other(CASH.exch, 'exch');
 }
 function modeOpts(sel) { return L('Payment Mode').map(m => '<option' + (m === sel ? ' selected' : '') + '>' + esc(m) + '</option>').join(''); }
 function cashDrawer(title, body) {
@@ -1459,9 +1528,9 @@ function openConfirm(id) {
 async function doConfirm(id) {
   $('cfErr').textContent = ''; $('cfBtn').disabled = true;
   try {
-    const it = await call('confirmPayment', TOKEN, id, { amount: $('cfAmt').value, mode: $('cfMode').value, txn: $('cfTxn').value.trim() });
-    closeDrawer(); renderReceipt(it); loadCash(true);
-  } catch (e) { $('cfErr').textContent = errMsg(e); $('cfBtn').disabled = false; }
+    const it = await callRetry(n => { $('cfBtn').textContent = 'Busy, trying again (' + n + ')…'; }, 'confirmPayment', TOKEN, id, { amount: $('cfAmt').value, mode: $('cfMode').value, txn: $('cfTxn').value.trim() });
+    closeDrawer(); renderReceipt(it); quietly(() => loadCash(true));
+  } catch (e) { $('cfErr').textContent = errMsg(e); $('cfBtn').disabled = false; $('cfBtn').textContent = 'Confirm and print receipt'; }
 }
 function openReject(id) {
   const p = CASH.pending.find(x => x.id === id); if (!p) return;
@@ -1471,7 +1540,7 @@ function openReject(id) {
 }
 async function doReject(id) {
   $('rjErr').textContent = ''; $('rjBtn').disabled = true;
-  try { await call('rejectPayment', TOKEN, id, $('rjWhy').value.trim()); closeDrawer(); loadCash(); }
+  try { await callRetry(null, 'rejectPayment', TOKEN, id, $('rjWhy').value.trim()); closeDrawer(); loadCash(); }
   catch (e) { $('rjErr').textContent = errMsg(e); $('rjBtn').disabled = false; }
 }
 async function findPay() {
@@ -1485,7 +1554,7 @@ async function findPay() {
       (f.kind === 'booking' ? '<br><b>Balance due ' + rupee(f.balance) + '</b>' : '') + payTable(f.list);
     ['tAmt', 'tTxn', 'tNote'].forEach(id => { $(id).value = ''; });
     $('tMode').value = 'Cash';
-    $('tBtn').disabled = false;
+    $('tBtn').disabled = false; $('tBtn').textContent = 'Save and print receipt';
     $('tBox').classList.remove('hide');
   } catch (e) { $('tErr').textContent = errMsg(e); }
 }
@@ -1494,13 +1563,13 @@ async function takePay() {
   if (!CREF) return;
   $('tBtn').disabled = true;
   try {
-    const it = await call('takePayment', TOKEN, CREF.ref, { amount: $('tAmt').value, mode: $('tMode').value, txn: $('tTxn').value.trim(), note: $('tNote').value.trim() });
+    const it = await callRetry(n => { $('tBtn').textContent = 'Busy, trying again (' + n + ')…'; }, 'takePayment', TOKEN, CREF.ref, { amount: $('tAmt').value, mode: $('tMode').value, txn: $('tTxn').value.trim(), note: $('tNote').value.trim() });
     $('tBox').classList.add('hide'); $('tRef').value = ''; CREF = null;
-    renderReceipt(it); loadCash(true);
-  } catch (e) { $('tErr').textContent = errMsg(e); $('tBtn').disabled = false; }
+    renderReceipt(it); quietly(() => loadCash(true));
+  } catch (e) { $('tErr').textContent = errMsg(e); $('tBtn').disabled = false; $('tBtn').textContent = 'Save and print receipt'; }
 }
 function openOther(kind, ac) {
-  const x = CASH[kind].find(r => r.ac === ac); if (!x) return;
+  const x = (CASH[kind] || []).find(r => r.ac === ac); if (!x) return;
   const fin = kind === 'fin';
   cashDrawer(fin ? 'Finance disbursement received' : 'Exchange money received', '<div class="summary" style="margin-bottom:12px"><b>A/c ' + esc(x.ac) + '</b> · ' + esc(x.name) +
     '<br>' + esc(x.who) + ' · expected ' + (x.amount ? rupee(x.amount) : 'amount not entered') + '</div><div class="grid">' +
@@ -1512,7 +1581,7 @@ function openOther(kind, ac) {
 async function doOther(kind, ac) {
   $('oErr').textContent = ''; $('oBtn').disabled = true;
   const u = { amount: $('oAmt').value, txn: $('oTxn').value.trim(), mode: $('oMode') ? $('oMode').value : '' };
-  try { await call(kind === 'fin' ? 'markDisbursement' : 'markExchange', TOKEN, ac, u); closeDrawer(); loadCash(); }
+  try { await callRetry(null, kind === 'fin' ? 'markDisbursement' : 'markExchange', TOKEN, ac, u); closeDrawer(); loadOther(); quietly(() => loadCash(true)); }
   catch (e) { $('oErr').textContent = errMsg(e); $('oBtn').disabled = false; }
 }
 async function showReceipt(id) {
@@ -1588,7 +1657,7 @@ async function dashLogin() {
 }
 function startDashTimer() {
   clearInterval(dTimer);
-  dTimer = setInterval(() => { if (OPIN && !$('vDash').classList.contains('hide')) loadDash().catch(() => {}); }, 120000);
+  dTimer = setInterval(() => { if (OPIN && !$('vDash').classList.contains('hide')) quietly(() => loadDash()).catch(() => {}); }, 120000);
 }
 function dashLogout() {
   const t = OPIN; OPIN = ''; DASH = null; store.del('ksa_owner'); clearInterval(dTimer); closeDrawer();
@@ -1616,9 +1685,9 @@ function setRange(r, quiet) {
 function setGroup(g) { GROUP = g; renderGroup(); }
 function setMetric(m) { METRIC = m; renderGroup(); }
 
-async function loadDash() {
+async function loadDash(fresh) {
   $('dSub').textContent = 'Loading…';
-  DASH = await call('getDashboard', OPIN, $('dFrom').value, $('dTo').value);
+  DASH = await call('getDashboard', OPIN, $('dFrom').value, $('dTo').value, !!fresh);
   renderDash();
 }
 const sumOf = (list, f) => list.reduce((a, r) => a + f(r), 0);
