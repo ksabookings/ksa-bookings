@@ -1729,9 +1729,7 @@ function renderCash() {
   $('cQueue').innerHTML = (now.length ? now.map(item).join('') : '<div class="note">Nothing to collect now. New entries appear here by themselves.</div>') +
     (later.length ? '<h3 style="margin-top:18px">Credit, due later (' + later.length + ')</h3>' + later.map(item).join('') : '');
   $('ctN').textContent = CASH.toCopy.length ? '(' + CASH.toCopy.length + ')' : '';
-  $('cTallyList').innerHTML = CASH.toCopy.length ? CASH.toCopy.map(e => '<div class="qitem"><div class="tally">' + esc(tallyText(e)) + '</div>' +
-    '<div class="row"><button class="primary" onclick="copyTally(\'' + esc(e.id) + '\')">Copy for Tally</button></div></div>').join('')
-    : '<div class="note">Everything is in Tally.</div>';
+  $('cTallyList').innerHTML = CASH.toCopy.length ? CASH.toCopy.map(tallyCard).join('') : '<div class="note">Everything is in Tally.</div>';
   const c = CASH.cash || { inHand: 0, received: 0, deposited: 0, expenses: 0 };
   $('cihOut').textContent = rupee(c.inHand);
   $('cihNote').textContent = 'Cash received ' + rupee(c.received) + ' − deposited to bank ' + rupee(c.deposited) + ' − expenses ' + rupee(c.expenses);
@@ -1841,27 +1839,34 @@ async function saveCashEntry(type) {
   catch (x) { $('ceErr').textContent = errMsg(x); $('ceBtn').disabled = false; }
 }
 
-/* ---------- Tally: text the cashier pastes while making the voucher ---------- */
-const amt2 = n => (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function tallyText(e) {
-  const lg = (CASH && CASH.ledgers) || { cash: 'Cash', bank: 'Bank' };
-  const pad = (a, b) => (a + '                                        ').slice(0, 38) + ' ' + b;
+/* ---------- Tally: two things to copy for each entry ----------
+   1. the ledger name, e.g. 3223(26) NARENDRA VERMA S/O RAMPRASAD
+   2. the narration */
+function tallyLedger(e) {
+  if (e.kind === 'cashbook') return e.type === 'Deposit' ? (e.head || ((CASH && CASH.ledgers) || {}).bank || 'Bank') : (e.remark || 'Expenses');
+  if (e.type === 'Exchange') return String(e.note || '').replace(/^From\s*/, '') || 'Exchanger';
+  return e.ledger || ((e.ac || e.adv) + ' ' + e.name).toUpperCase();
+}
+function tallyNarration(e) {
   if (e.kind === 'cashbook') {
-    const d = dmy(e.dateIso);
-    if (e.type === 'Deposit') return ['CONTRA VOUCHER  (' + e.outlet + ')', 'Date       : ' + d, pad('Dr  ' + (e.head || lg.bank), amt2(e.amount)),
-      pad('Cr  ' + lg.cash, amt2(e.amount)), 'Narration  : Being cash deposited in ' + (e.head || 'bank') + (e.ref ? ', slip no. ' + e.ref : '') + '.'].join('\n');
-    return ['PAYMENT VOUCHER  (' + e.outlet + ')', 'Date       : ' + d, pad('Dr  ' + (e.remark || 'Expenses'), amt2(e.amount)),
-      pad('Cr  ' + lg.cash, amt2(e.amount)), 'Narration  : Being cash paid for ' + (e.remark || 'expenses') + (e.ref ? ', bill no. ' + e.ref : '') + '.'].join('\n');
+    return e.type === 'Deposit' ? 'Being cash deposited in ' + (e.head || 'bank') + (e.ref ? ', slip no. ' + e.ref : '') + '.'
+      : 'Being cash paid for ' + (e.remark || 'expenses') + (e.ref ? ', bill no. ' + e.ref : '') + '.';
   }
-  const dr = e.mode === 'Cash' ? lg.cash : lg.bank;
-  const party = e.type === 'Exchange' ? (String(e.note || '').replace(/^From\s*/, '') || 'Exchanger') : e.name + ' - ' + (e.ac ? e.ac : e.adv);
-  const d = String(e.confirmedAt || '').slice(0, 10);
   let nar;
   if (e.type === 'Disbursement') nar = 'Being finance disbursement ' + (e.note ? e.note.replace(/^From/, 'from') + ' ' : '') + 'received for ' + e.name + ', booking A/c No. ' + e.ac;
-  else if (e.type === 'Exchange') nar = 'Being amount received from ' + party + ' for the exchange vehicle of ' + e.name + ', booking A/c No. ' + e.ac;
+  else if (e.type === 'Exchange') nar = 'Being amount received from ' + tallyLedger(e) + ' for the exchange vehicle of ' + e.name + ', booking A/c No. ' + e.ac;
   else nar = 'Being ' + (e.ac ? 'down payment' : 'advance') + ' received from ' + e.name + ' by ' + e.mode + ' against ' + (e.ac ? 'booking A/c No. ' + e.ac : 'advance no. ' + e.adv);
   if (e.txn) nar += ', ref. ' + e.txn;
-  return ['RECEIPT VOUCHER  (' + e.outlet + ')', 'Date       : ' + d, pad('Dr  ' + dr, amt2(e.amount)), pad('Cr  ' + party, amt2(e.amount)), 'Narration  : ' + nar + '.'].join('\n');
+  return nar + '.';
+}
+function tallyCard(e) {
+  const what = e.kind === 'cashbook' ? (e.type === 'Deposit' ? 'Cash deposited to bank' : 'Cash expense') + ' · ' + rupee(e.amount)
+    : rupee(e.amount) + ' · ' + (e.type === 'Customer' ? e.mode : e.type + ' · ' + e.mode) + ' · ' + (String(e.confirmedAt || '').slice(0, 10));
+  return '<div class="qitem" id="tc_' + esc(e.id) + '"><div class="note" style="margin-bottom:6px">' + esc(what) + '</div>' +
+    '<div class="l" style="margin:0">Ledger</div><div class="tally">' + esc(tallyLedger(e)) + '</div>' +
+    '<div class="l" style="margin:8px 0 0">Narration</div><div class="tally">' + esc(tallyNarration(e)) + '</div>' +
+    '<div class="row"><button class="primary" onclick="copyLedger(\'' + esc(e.id) + '\', this)">Copy ledger name</button>' +
+    '<button class="primary" onclick="copyNarration(\'' + esc(e.id) + '\')">Copy narration</button></div></div>';
 }
 function copyText(t) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(() => fallbackCopy(t));
@@ -1873,19 +1878,25 @@ function fallbackCopy(t) {
 }
 function showTallyFor(it) {
   CASH.toCopy = (CASH.toCopy || []).filter(x => x.id !== it.id).concat([it]);
-  cashDrawer('Saved. Entry for Tally', '<div class="tally" style="margin-bottom:12px">' + esc(tallyText(it)) + '</div>' +
-    '<div class="row"><button class="primary" onclick="copyTally(\'' + esc(it.id) + '\', true)">Copy for Tally</button><button onclick="closeDrawer()">Later</button></div>' +
-    '<p class="note">"Later" keeps it in the Copy to Tally list.</p>');
+  cashDrawer('Saved. Entry for Tally', tallyCard(it) +
+    '<div class="row"><button onclick="closeDrawer()">Later</button></div><p class="note">"Later" keeps it in the Copy to Tally list. It leaves the list once the narration is copied.</p>');
 }
-async function copyTally(id, fromDrawer) {
+async function copyLedger(id, btn) {
   const e = (CASH.toCopy || []).find(x => x.id === id); if (!e) return;
-  await copyText(tallyText(e));
+  await copyText(tallyLedger(e));
+  if (btn) btn.textContent = 'Ledger name copied ✓';
+  toast('Ledger name copied.');
+}
+// Copying the narration is the last step: the entry then leaves the list.
+async function copyNarration(id) {
+  const e = (CASH.toCopy || []).find(x => x.id === id); if (!e) return;
+  await copyText(tallyNarration(e));
   CASH.toCopy = CASH.toCopy.filter(x => x.id !== id);
-  if (fromDrawer) closeDrawer();
+  if (!$('overlay').classList.contains('hide')) closeDrawer();
   renderCash();
   $('cashErr').textContent = '';
   quietly(() => call('markTallyCopied', TOKEN, [id])).catch(() => {});
-  toast('Copied. Paste it in Tally.');
+  toast('Narration copied. Entry done.');
 }
 function toast(t) {
   let el = $('toast');
