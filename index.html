@@ -238,8 +238,22 @@
   </div>
 
   <!-- ================= SALESPERSON: WHAT TO DO ================= -->
+  <div id="vOutlet" class="hide">
+    <div class="card">
+      <h3>Which outlet is this entry for?</h3>
+      <p class="note">Everything you do now will be saved under the outlet you pick. You can switch any time.</p>
+      <div class="menu">
+        <button class="primary" style="font-size:22px;padding:22px" onclick="pickOutlet('HO')">HO</button>
+        <button class="primary" style="font-size:22px;padding:22px" onclick="pickOutlet('Branch')">Branch</button>
+      </div>
+      <div class="err" id="olErr"></div>
+      <div class="row"><button onclick="logout()">Log out</button></div>
+    </div>
+  </div>
+
   <div id="vChoose" class="hide">
     <div class="card">
+      <div class="note" id="chOutlet" style="margin-bottom:8px"></div>
       <h3>What do you want to do?</h3>
       <div class="menu">
         <button class="primary" onclick="newBooking()">New booking</button>
@@ -335,7 +349,8 @@
           <input id="company" readonly>
           <select id="companySel" class="hide" onchange="setCompany(this.value)"></select>
         </div>
-        <div><label class="l req">Dealer</label><select id="dealer"></select></div>
+        <div><label class="l req">Dealer</label><select id="dealer" onchange="onDealer()"></select>
+          <input id="dealerOther" class="hide" placeholder="Type the dealer name" style="margin-top:6px"></div>
         <div class="full">
           <label class="l req">Model</label>
           <div class="ac"><input id="model" autocomplete="off" placeholder="Start typing, e.g. activa 125"></div>
@@ -440,7 +455,7 @@
       <h3>Down payment</h3>
       <div id="cdpSlotDp"><div id="cdpWrap">
         <label class="l req">Committed DP</label>
-        <input id="committedDp" inputmode="decimal" oninput="CDP_MANUAL = true; calc()">
+        <input id="committedDp" inputmode="decimal" oninput="calc()">
         <div class="note" id="cdpNote"></div>
       </div></div>
       <div id="cdpShow" class="summary hide" style="margin-bottom:10px"></div>
@@ -768,7 +783,7 @@ const L = k => (INIT.lists && INIT.lists[k]) || [];
 const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const todayIso = () => isoOf(new Date());
 const dmy = iso => iso ? iso.split('-').reverse().join('-') : '';
-const VIEWS = ['loading', 'vLogin', 'vChoose', 'vMgr', 'vStaff', 'vAdv', 'vForm', 'vSlip', 'vReprint', 'vUpdate', 'vCancel', 'vCash', 'vDash'];
+const VIEWS = ['loading', 'vLogin', 'vOutlet', 'vChoose', 'vMgr', 'vStaff', 'vAdv', 'vForm', 'vSlip', 'vReprint', 'vUpdate', 'vCancel', 'vCash', 'vDash'];
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -1082,9 +1097,9 @@ async function staffActive(name, on) {
 function startSession(s) {
   {
     TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson'; OUTLET = s.outlet || 'HO';
-    $('who').innerHTML = esc(WHO) + ' · ' + esc(OUTLET) + (ROLE === 'Cashier' ? ' cash counter' : '') + ' · <a href="#" onclick="' + (ROLE === 'Cashier' ? 'cashLogout' : 'logout') + '();return false">Log out</a>';
+    setWho();
     if (ROLE === 'Cashier') { store.set('ksa_cash', { token: s.token, name: s.name, role: s.role, outlet: OUTLET }); openCash(); }
-    else { ADV = null; $('chAdv').value = ''; $('chErr').textContent = ''; show('vChoose'); }
+    else { ADV = null; $('chAdv').value = ''; $('chErr').textContent = ''; $('olErr').textContent = ''; show('vOutlet'); }
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (!TOKEN) return;
@@ -1092,6 +1107,19 @@ function startSession(s) {
     }, 3 * 60000);
   }
 }
+function setWho() {
+  $('who').innerHTML = esc(WHO) + ' · ' + esc(OUTLET) + (ROLE === 'Cashier' ? ' cash counter' : '') + ' · <a href="#" onclick="' + (ROLE === 'Cashier' ? 'cashLogout' : 'logout') + '();return false">Log out</a>';
+  if (ROLE !== 'Cashier') $('chOutlet').innerHTML = 'Working for <b>' + esc(OUTLET) + '</b> · <a href="#" onclick="switchOutlet();return false">Switch to ' + (OUTLET === 'HO' ? 'Branch' : 'HO') + '</a>';
+}
+// Salesperson picks HO or Branch after every login.
+async function pickOutlet(o) {
+  $('olErr').textContent = '';
+  try {
+    await callRetry(null, 'chooseOutlet', TOKEN, o);
+    OUTLET = o; setWho(); show('vChoose');
+  } catch (e) { $('olErr').textContent = errMsg(e); }
+}
+function switchOutlet() { $('olErr').textContent = ''; show('vOutlet'); }
 function backToChoose() {
   if ($('vForm').classList.contains('hide') === false) saveDraft();
   ADV = null; $('chAdv').value = ''; $('chErr').textContent = '';
@@ -1121,7 +1149,7 @@ async function newBooking(adv) {
   });
   document.querySelectorAll('#vForm select').forEach(s => s.classList.remove('bad'));
   $('chassis').disabled = false; $('company').classList.remove('hide'); $('companySel').classList.add('hide');
-  fill('dealer', []); $('model').value = ''; $('colour').value = '';
+  fill('dealer', []); onDealer(); $('model').value = ''; $('colour').value = '';
   fill('leadSource', L('Lead Source')); fill('occupation', L('Occupation'));
   fill('financer', L('Financer')); fill('emiTenure', L('EMI Tenure')); fill('exchanger', L('Exchanger'));
   fill('companySel', Array.from(new Set(INIT.companies.map(c => c.company))));
@@ -1163,10 +1191,24 @@ function modelsFor() { return INIT.prices.filter(p => p.company === $('company')
 function setCompany(company) {
   if (company === $('company').value) return;
   $('company').value = company;
-  const dealers = INIT.dealers.filter(d => d.company === company).map(d => d.dealer);
-  fill('dealer', dealers);
-  if (dealers.length === 1) $('dealer').value = dealers[0];
+  const own = INIT.dealers.filter(d => d.company === company).map(d => d.dealer);
+  const all = INIT.dealers.filter(d => /^all$/i.test(d.company) && own.indexOf(d.dealer) < 0).map(d => d.dealer);
+  fill('dealer', own.concat(all, ['Other']));
+  if (own.length === 1) $('dealer').value = own[0];
+  onDealer();
   $('model').value = '';
+}
+// "Other" lets the salesperson type a dealer that is not in the list.
+function onDealer() {
+  const o = $('dealer').value === 'Other';
+  $('dealerOther').classList.toggle('hide', !o);
+  if (!o) $('dealerOther').value = '';
+}
+function setDealer(v) {
+  v = v || '';
+  const opts = Array.prototype.map.call($('dealer').options, x => x.value);
+  if (!v || opts.indexOf(v) > -1) { $('dealer').value = v; onDealer(); }
+  else { $('dealer').value = 'Other'; onDealer(); $('dealerOther').value = v; }
 }
 function onChassis() {
   const v = $('chassis').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1220,16 +1262,12 @@ function autoCdp() {
   const disb = $('purchaseType').value === 'Finance' ? num($('disbAmount').value) : 0;
   return Math.max(0, Math.round(orp() - disb - exch));
 }
-// Committed DP fills itself (ORP - disbursement - exchange) until the salesperson changes it.
+// Committed DP is typed by the salesperson.
 function calc() {
   const o = orp();
   $('orpOut').textContent = rupee(o);
-  const auto = autoCdp();
-  if (!CDP_MANUAL) $('committedDp').value = auto ? String(auto) : '';
   const cdp = num($('committedDp').value);
-  $('cdpNote').innerHTML = CDP_MANUAL && cdp !== auto
-    ? 'Changed by hand (auto would be ' + rupee(auto) + ') · <a href="#" onclick="CDP_MANUAL=false;calc();return false">use auto</a>'
-    : 'Auto: ORP − disbursement − exchange. You can change it.';
+  $('cdpNote').textContent = 'Type the down payment the customer has agreed to pay.';
   $('cdpShow').innerHTML = 'Committed DP <b>' + rupee(cdp) + '</b>';
   const lines = payTotal('pays') + advAmt();
   const rem = Math.round(cdp - lines);
@@ -1300,6 +1338,7 @@ const FIELDS = ['chassis', 'company', 'dealer', 'model', 'colour', 'engine', 'bo
 function collect() {
   const d = {};
   FIELDS.forEach(id => { d[id] = $(id).value.trim(); });
+  if (d.dealer === 'Other') d.dealer = $('dealerOther').value.trim();
   d.hypTick = $('hypTick').checked; d.rcTick = $('rcTick').checked; d.chassisPending = $('chassisPending').checked;
   d.payments = payments('pays'); d.kit = ticked('kit'); d.exDocs = ticked('exDocs');
   d.advRef = ADV ? ADV.d.ref : '';
@@ -1324,7 +1363,7 @@ function restoreDraft() {
   $('chassisPending').checked = !!d.chassisPending;
   if (d.chassisPending) { onPending(); $('companySel').value = d.company; setCompany(d.company); }
   else { $('chassis').value = d.chassis || ''; onChassis(); }
-  ['dealer', 'model'].forEach(id => { $(id).value = d[id] || ''; });
+  setDealer(d.dealer); $('model').value = d.model || '';
   FIELDS.filter(id => ['chassis', 'company', 'dealer', 'model'].indexOf(id) < 0).forEach(id => { $(id).value = d[id] || ''; });
   $('hypTick').checked = !!d.hypTick; $('rcTick').checked = !!d.rcTick;
   CDP_MANUAL = !!d.cdpManual;
@@ -1345,7 +1384,7 @@ function validate(d) {
   if (d.chassisPending) { if (!d.company) { errs.push('Pick the company.'); $('companySel').classList.add('bad'); } }
   else if (!/^[A-Z0-9]{17}$/.test(d.chassis)) { errs.push('Chassis number must be 17 characters, or tick "Vehicle not allotted yet".'); $('chassis').classList.add('bad'); }
   else if (!d.company) { errs.push('Company not recognised from the chassis number.'); $('chassis').classList.add('bad'); }
-  need('dealer', 'Dealer'); need('model', 'Model'); need('bookingDate', 'Booking date');
+  if (!d.dealer && $('dealer').value === 'Other') { errs.push('Type the dealer name.'); $('dealerOther').classList.add('bad'); } else need('dealer', 'Dealer'); need('model', 'Model'); need('bookingDate', 'Booking date');
   if (d.model && modelsFor().indexOf(d.model) === -1) { errs.push('Pick the model from the suggestion list.'); $('model').classList.add('bad'); }
   need('name', 'Customer name'); need('relation', 'Relation'); need('father', 'Father / husband name');
   need('address', 'Address'); need('purchaseType', 'Purchase type');
@@ -1358,6 +1397,7 @@ function validate(d) {
     if (num(p.amount) > 0 && !p.mode) errs.push('Pick a mode for each down-payment line.');
     if (num(p.amount) > 0 && !p.date) errs.push(p.mode === 'Credit' ? 'Enter the date the customer will pay each credit line.' : 'Enter the date of each down-payment line.');
   });
+  if (d.committedDp === '') { errs.push('Committed DP is missing.'); $('committedDp').classList.add('bad'); }
   const rem = Math.round(num(d.committedDp) - d.payments.reduce((a, p) => a + num(p.amount), 0) - advAmt());
   if (rem !== 0) { errs.push('Balance remaining must be ₹0 (now ' + rupee(rem) + '). Add or change the down-payment lines.'); $('remainOut').classList.add('bad'); }
   return Array.from(new Set(errs));
