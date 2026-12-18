@@ -43,7 +43,25 @@
   .chips input { width:auto; transform:scale(1.3); }
   .check { display:inline-flex; align-items:center; gap:8px; font-size:15px; margin-top:8px; }
   .check input { width:auto; transform:scale(1.3); }
-  .pay { display:grid; grid-template-columns:1fr 1.2fr 44px; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed var(--b); }
+  .pay { display:grid; grid-template-columns:1fr 1.2fr 44px; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed var(--b); align-items:center; }
+  .pay .pdl { grid-column:1 / -1; display:flex; gap:8px; align-items:center; font-size:13px; color:var(--m); }
+  .pay .pdl .dsel { flex:1; }
+  .pay.advline { grid-template-columns:1fr; background:var(--tint); border-radius:10px; padding:10px; border:none; }
+  .remain { font-size:22px; font-weight:700; padding:10px 12px; border-radius:10px; background:#e3eedb; color:#3f6b2e; }
+  .remain.bad { background:#f6e3da; color:var(--er); }
+  .kpwrap { max-width:360px; margin:10px auto 0; text-align:center; }
+  .kpdots { display:flex; justify-content:center; gap:14px; margin:18px 0 20px; }
+  .kpdots i { width:16px; height:16px; border-radius:50%; border:2px solid var(--p); display:block; }
+  .kpdots i.on { background:var(--p); }
+  .kpad { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
+  .kpad button { font-size:26px; padding:16px 0; border-radius:16px; background:var(--card); }
+  .kpad button.k2 { font-size:16px; color:var(--m); }
+  .kpad button:active { background:var(--tint); }
+  .tally { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13px; white-space:pre-wrap; background:#fff; border:1px solid var(--b); border-radius:10px; padding:10px; }
+  .cih { font-size:30px; font-weight:800; color:var(--p); }
+  .seg { display:inline-flex; border:1px solid var(--b); border-radius:20px; overflow:hidden; }
+  .seg button { border:none; border-radius:0; padding:6px 14px; font-size:14px; background:transparent; }
+  .seg button.on { background:var(--p); color:#fff; }
   .pay.payhead { border:none; padding:0; }
   .pay .dsel { grid-column:1 / -1; }
   .caps { text-transform:uppercase; }
@@ -202,18 +220,19 @@
   <!-- ================= HOME / LOGIN ================= -->
   <div id="vLogin" class="hide">
     <div class="card">
-      <h3>Salesperson login</h3>
-      <label class="l">Your 6-digit PIN</label>
-      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')login()">
-      <p id="loginErr" class="err"></p>
-      <button class="primary" onclick="login()" style="width:100%">Log in</button>
-      <div class="note" style="margin-top:6px">Salesperson PIN. The cashier uses "Cash counter" below.</div>
-      <div class="menu">
-        <button onclick="openReprint()">Reprint a slip</button>
-        <button onclick="openUpdate()">Update a booking (manager)</button>
-        <button onclick="openCancel()">Cancel a booking or advance (manager)</button>
-        <button onclick="openCashier()">Cash counter (cashier)</button>
-        <button onclick="openDash()">Owner dashboard</button>
+      <div class="kpwrap">
+        <h3 style="margin:0">Enter your PIN</h3>
+        <div class="note">Salesperson, cashier, manager or owner</div>
+        <div class="kpdots" id="kpDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="kpad" id="kpad">
+          <button onclick="kp('1')">1</button><button onclick="kp('2')">2</button><button onclick="kp('3')">3</button>
+          <button onclick="kp('4')">4</button><button onclick="kp('5')">5</button><button onclick="kp('6')">6</button>
+          <button onclick="kp('7')">7</button><button onclick="kp('8')">8</button><button onclick="kp('9')">9</button>
+          <button class="k2" onclick="kpClear()">Clear</button><button onclick="kp('0')">0</button><button class="k2" onclick="kpBack()" aria-label="Delete">⌫</button>
+        </div>
+        <p id="loginErr" class="err" style="min-height:1.2em"></p>
+        <label class="check" style="justify-content:center"><input type="checkbox" id="kpRemember"> Keep the owner signed in on this phone (30 days)</label>
+        <input id="pin" type="hidden">
       </div>
     </div>
   </div>
@@ -232,7 +251,7 @@
       </div>
       <p id="chErr" class="err"></p>
       <button onclick="fromAdvance()">Start booking from this advance</button>
-      <div style="margin-top:20px;border-top:1px solid var(--b);padding-top:14px"><button onclick="logout()">Log out</button></div>
+      <div class="row" style="margin-top:20px;border-top:1px solid var(--b);padding-top:14px"><button onclick="openReprint()">Reprint a slip</button><button onclick="logout()">Log out</button></div>
     </div>
   </div>
 
@@ -245,6 +264,7 @@
       <div class="grid">
         <div class="full"><label class="l req">Customer name</label><input id="a_name"></div>
         <div><label class="l req">Mobile</label><input id="a_mobile" inputmode="numeric" maxlength="10"></div>
+        <div><label class="l">Mobile 2 (optional)</label><input id="a_mobile2" inputmode="numeric" maxlength="10"></div>
         <div><label class="l">Date</label><input id="a_date" type="date"></div>
         <div><label class="l req">Company</label><select id="a_company" onchange="$('a_model').value=''"></select></div>
         <div class="full"><label class="l req">Model</label><div class="ac"><input id="a_model" autocomplete="off" placeholder="Start typing, e.g. activa 125"></div></div>
@@ -257,6 +277,38 @@
       <div class="row"><button class="primary" id="aSave" onclick="saveAdv()">Save advance</button></div>
       <p class="note">You are logged out automatically after saving.</p>
     </div>
+  </div>
+
+  <!-- ================= MANAGER ================= -->
+  <div id="vMgr" class="hide">
+    <div class="card">
+      <h3 id="mgrTitle">Manager</h3>
+      <div class="menu">
+        <button onclick="openReprint()">Reprint a slip</button>
+        <button onclick="openUpdate()">Update a booking</button>
+        <button onclick="openCancel()">Cancel a booking or advance</button>
+        <button onclick="openStaff()">Staff (add / deactivate)</button>
+      </div>
+      <div style="margin-top:20px;border-top:1px solid var(--b);padding-top:14px"><button onclick="mgrLogout()">Log out</button></div>
+    </div>
+  </div>
+
+  <!-- ================= STAFF ================= -->
+  <div id="vStaff" class="hide">
+    <div class="backbar noprint"><button onclick="show('vMgr')">← Back</button></div>
+    <div class="card">
+      <h3>Add a person</h3>
+      <div class="grid">
+        <div class="full"><label class="l req">Name</label><input id="sfName" placeholder="e.g. Rahul Sharma"></div>
+        <div><label class="l req">Works as</label><select id="sfRole"><option>Salesperson</option><option>Cashier</option></select></div>
+        <div><label class="l req">6-digit PIN for them</label><input id="sfPin" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      </div>
+      <p id="sfErr" class="err"></p>
+      <p id="sfOk" class="okmsg"></p>
+      <button class="primary" onclick="addStaff()">Add</button>
+      <p class="note">Tell the person their PIN. Every PIN must be different.</p>
+    </div>
+    <div class="card"><h3 id="sfTitle">Staff</h3><div id="sfList"></div></div>
   </div>
 
   <!-- ================= BOOKING FORM ================= -->
@@ -328,6 +380,8 @@
         <div><label class="l">P/Tax / other charges</label><input id="ptax" inputmode="decimal" oninput="calc()"></div>
         <div><label class="l">Accessories</label><input id="acc" inputmode="decimal" oninput="calc()"></div>
         <div><label class="l">Discount</label><input id="discount" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">Other charges</label><input id="other" inputmode="decimal" oninput="calc()"></div>
+        <div><label class="l">Other charges for</label><input id="otherRemark" placeholder="e.g. fancy number, extended warranty"></div>
         <div class="full chips">
           <label><input type="checkbox" id="hypTick" onchange="calc()"> HYP charge (₹<span id="hypAmt"></span>)</label>
           <label><input type="checkbox" id="rcTick" onchange="calc()"> RC charge (₹<span id="rcAmt"></span>)</label>
@@ -351,6 +405,7 @@
         <div><label class="l">EMI tenure (months)</label><select id="emiTenure"></select></div>
         <div><label class="l">ROI (%)</label><input id="roi" inputmode="decimal"></div>
         <div><label class="l">Disbursement amount</label><input id="disbAmount" inputmode="decimal" oninput="calc()"></div>
+        <div id="cdpSlotFin"></div>
         <div><label class="l">Disbursement date</label><input id="disbDate" type="date"></div>
         <div><label class="l">OPF</label><input id="opf"></div>
         <div><label class="l">CIBIL score</label><input id="cibil" inputmode="numeric" maxlength="3"></div>
@@ -371,21 +426,32 @@
         <div><label class="l req">Exchanger</label><select id="exchanger"></select></div>
         <div><label class="l req">Exchange amount</label><input id="exAmount" inputmode="decimal" oninput="calc()"></div>
         <div class="full"><label class="l">Documents received</label><div class="chips" id="exDocs"></div></div>
+        <div><label class="l">Pending challan on the vehicle?</label>
+          <select id="challanPending" onchange="toggle()"><option>No</option><option>Yes</option></select></div>
+        <div id="challanBox" class="full grid hide" style="padding:0">
+          <div><label class="l">No. of challans</label><input id="challanCount" inputmode="numeric"></div>
+          <div><label class="l">Total challan amount</label><input id="challanAmount" inputmode="decimal"></div>
+          <div class="full"><label class="l">Challan remarks</label><input id="challanRemarks"></div>
+        </div>
       </div>
     </div>
 
     <div class="card">
-      <h3>Down payment (paid at the cash counter)</h3>
-      <div class="note" style="margin-bottom:10px">Write what the customer is paying now. The customer pays at the cash counter; the cashier confirms it. Only confirmed money counts.</div>
+      <h3>Down payment</h3>
+      <div id="cdpSlotDp"><div id="cdpWrap">
+        <label class="l req">Committed DP</label>
+        <input id="committedDp" inputmode="decimal" oninput="CDP_MANUAL = true; calc()">
+        <div class="note" id="cdpNote"></div>
+      </div></div>
+      <div id="cdpShow" class="summary hide" style="margin-bottom:10px"></div>
+      <div class="note" style="margin:10px 0">Split the committed DP by how the customer pays. Use <b>Credit</b> for money the customer will pay later, with the date they will pay.</div>
+      <div id="advLine"></div>
       <div class="pay note payhead" style="margin-bottom:4px"><span>Amount</span><span>Mode</span><span></span></div>
       <div id="pays"></div>
-      <button id="addPayBtn" onclick="addPay('pays')">+ Add payment</button>
-      <div class="grid" style="margin-top:12px">
-        <div><label class="l">Total being paid</label><div class="big" id="payTotal">₹0</div><div class="note" id="advNote"></div></div>
-        <div><label class="l">Balance due (auto)</label><div class="big" id="balOut">₹0</div>
-          <div class="note">ORP − advance − payments − exchange − disbursement</div></div>
-        <div><label class="l">Balance due date</label><input id="balanceDueDate" type="date"></div>
-      </div>
+      <button id="addPayBtn" onclick="addPay('pays')">+ Add line</button>
+      <div style="margin-top:14px"><label class="l">Balance remaining</label><div class="remain" id="remainOut">₹0</div>
+        <div class="note" id="remainNote"></div></div>
+      <input id="balanceDueDate" type="hidden">
     </div>
 
     <div class="card">
@@ -411,12 +477,8 @@
     <div class="row noprint" style="margin-bottom:12px">
       <button class="primary" onclick="window.print()">Print</button>
       <button class="wa" id="slipWa" onclick="waShare()">Send on WhatsApp</button>
-      <button class="wa hide" id="rcptChat" onclick="rcptOpenChat()">① Open customer's chat</button>
-      <button class="wa hide" id="rcptPdf" onclick="rcptSendPdf()">② Send receipt PDF</button>
-      <button class="hide" id="rcptSign" onclick="openSign()">Change signature</button>
       <button onclick="goHome()">Done</button>
     </div>
-    <div id="rcptHelp" class="note noprint hide" style="margin:-4px 0 12px"></div>
     <div class="slip" id="slipBody"></div>
   </div>
 
@@ -435,10 +497,10 @@
   <div id="vUpdate" class="hide">
     <div class="card" id="uFind">
       <h3>Update a booking</h3>
-      <div class="note" style="margin-bottom:10px">Add payments, disbursement, chassis (if not allotted), delivery details. Customer, model and price can't be changed here; cancel and rebook for that.</div>
+      <div class="note" style="margin-bottom:10px">Add disbursement details, chassis (if not allotted), delivery details. Customer, model, price and down payment can't be changed here; cancel and rebook for that.</div>
       <div class="grid">
-        <div><label class="l req">Manager PIN</label><input id="uPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-        <div><label class="l req">A/c No.</label><input id="uAc" inputmode="numeric" onkeydown="if(event.key==='Enter')loadUpdate()"></div>
+        <div class="hide"><label class="l req">Manager PIN</label><input id="uPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <div><label class="l req">A/c No.</label><input id="uAc" class="caps" autocapitalize="characters" onkeydown="if(event.key==='Enter')loadUpdate()"></div>
       </div>
       <p id="uErr" class="err"></p>
       <div class="row"><button class="primary" onclick="loadUpdate()">Open booking</button><button onclick="goHome()">Back</button></div>
@@ -480,7 +542,7 @@
         <div id="u_payList"></div>
         <div class="grid" style="margin-top:12px">
           <div><label class="l">Received (confirmed)</label><div class="big" id="u_payTotal">₹0</div></div>
-          <div><label class="l">Balance due (auto)</label><div class="big" id="u_balOut">₹0</div></div>
+          <div><label class="l">DP still to pay</label><div class="big" id="u_balOut">₹0</div></div>
           <div><label class="l">Balance due date</label><input id="u_balanceDueDate" type="date"></div>
         </div>
       </div>
@@ -510,7 +572,7 @@
     <div class="card noprint" id="cCard">
       <h3>Cancel a booking or advance</h3>
       <div class="grid">
-        <div><label class="l req">Manager PIN</label><input id="mpin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <div class="hide"><label class="l req">Manager PIN</label><input id="mpin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
         <div><label class="l req">A/c No. or advance number</label><input id="cAc" class="caps" autocapitalize="characters"></div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -539,32 +601,37 @@
 
   <!-- ================= CASHIER ================= -->
   <div id="vCash" class="hide">
-    <div id="cLogin" class="card">
-      <h3>Cash counter</h3>
-      <label class="l">Cashier PIN</label>
-      <input id="cpin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')cashLogin()">
-      <p id="cLoginErr" class="err"></p>
-      <div class="row"><button class="primary" onclick="cashLogin()">Open cash counter</button><button onclick="show('vLogin')">Back</button></div>
-      <p class="note">Stays open on this device until you log out (or after 4 hours without use).</p>
-    </div>
-    <div id="cBody" class="hide">
+    <div id="cBody">
     <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cash counter</h3><div class="row"><button onclick="loadCash()">Refresh</button><button onclick="openSign()">My signature</button><button onclick="cashLogout()">Log out</button></div></div>
+      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0" id="cTitle">Cash counter</h3><div class="row"><button onclick="loadCash()">Refresh</button><button onclick="cashLogout()">Log out</button></div></div>
       <div class="chipsrow" id="cTabs">
-        <button data-c="queue" class="on" onclick="cashTab('queue')">To confirm <b id="cqN"></b></button>
-        <button data-c="take" onclick="cashTab('take')">Take a payment</button>
+        <button data-c="queue" class="on" onclick="cashTab('queue')">To collect <b id="cqN"></b></button>
+        <button data-c="tally" onclick="cashTab('tally')">Copy to Tally <b id="ctN"></b></button>
+        <button data-c="cash" onclick="cashTab('cash')">Cash in hand</button>
         <button data-c="other" onclick="cashTab('other')">Finance and exchange</button>
-        <button data-c="today" onclick="cashTab('today')">Today</button>
+        <button data-c="take" onclick="cashTab('take')">Take a payment</button>
       </div>
       <p id="cashErr" class="err"></p>
     </div>
     <div class="cpane" data-c="queue">
-      <div class="card"><div class="note" style="margin-bottom:10px">Money the salespeople entered. Press "Received" only when the cash is in hand, or the UPI / card / cheque / bank payment has come in. The list refreshes every 30 seconds.</div><div id="cQueue"></div></div>
+      <div class="card"><div class="note" style="margin-bottom:10px">Money to collect. Tick "Received" only when the cash is in hand, or the UPI / card / cheque / bank payment has come in. The list refreshes every 30 seconds.</div><div id="cQueue"></div></div>
+    </div>
+    <div class="cpane hide" data-c="tally">
+      <div class="card"><div class="note" style="margin-bottom:10px">Entries still to put in Tally. "Copy" copies the entry; paste it while making the voucher. Once copied it leaves this list.</div><div id="cTallyList"></div></div>
+    </div>
+    <div class="cpane hide" data-c="cash">
+      <div class="card">
+        <div class="note">Cash in hand now</div>
+        <div class="cih" id="cihOut">₹0</div>
+        <div class="note" id="cihNote"></div>
+        <div class="row" style="margin-top:12px"><button class="primary" onclick="openCashEntry('Deposit')">Cash deposited to bank</button><button onclick="openCashEntry('Expense')">Cash expense</button></div>
+      </div>
+      <div class="card"><h3>Today's cash movements</h3><div id="cMoves"></div></div>
     </div>
     <div class="cpane hide" data-c="take">
       <div class="card">
         <h3>Take a payment</h3>
-        <div class="note" style="margin-bottom:10px">For money paid later, or paid at the counter without a salesperson entry.</div>
+        <div class="note" style="margin-bottom:10px">For money paid at the counter that is not in the list.</div>
         <div class="grid">
           <div><label class="l req">A/c No. or advance number</label><input id="tRef" class="caps" autocapitalize="characters" onkeydown="if(event.key==='Enter')findPay()"></div>
         </div>
@@ -578,16 +645,13 @@
             <div><label class="l">UPI / card / cheque / bank ref.</label><input id="tTxn"></div>
             <div><label class="l">Note</label><input id="tNote"></div>
           </div>
-          <button class="primary" id="tBtn" style="margin-top:12px" onclick="takePay()">Save and print receipt</button>
+          <button class="primary" id="tBtn" style="margin-top:12px" onclick="takePay()">Save</button>
         </div>
       </div>
     </div>
     <div class="cpane hide" data-c="other">
       <div class="card"><h3>Finance disbursements not received</h3><div class="note">Mark it when the financer's money reaches the bank.</div><div id="cFin"></div></div>
       <div class="card"><h3>Exchange money not received</h3><div class="note">Mark it when the exchanger pays for the old vehicle.</div><div id="cExch"></div></div>
-    </div>
-    <div class="cpane hide" data-c="today">
-      <div class="card"><h3>Today's collection</h3><div class="note" style="margin-bottom:10px">Match the cash total with the cash drawer before closing.</div><div id="cTally"></div><div id="cToday"></div></div>
     </div>
     </div>
   </div>
@@ -605,7 +669,8 @@
     <div id="dBody" class="hide">
       <div class="dbar">
         <div class="dtop">
-          <div><div class="dtitle">Sales overview</div><div class="dsub" id="dSub"></div></div>
+          <div><div class="dtitle">Sales overview</div><div class="dsub" id="dSub"></div>
+            <div class="seg" id="dOutlet" style="margin-top:8px"><button data-o="All" class="on" onclick="setOutlet('All')">All</button><button data-o="HO" onclick="setOutlet('HO')">HO</button><button data-o="Branch" onclick="setOutlet('Branch')">Branch</button></div></div>
           <div class="dicons"><button class="icon" onclick="loadDash(true)" title="Refresh" aria-label="Refresh">&#x21bb;</button><button class="icon" onclick="dashLogout()" title="Sign out" aria-label="Sign out">&#x2715;</button></div>
         </div>
         <div class="chipsrow" id="dRange">
@@ -686,6 +751,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzi-fe4iNTD_uMK38RdfKbJ
 const IN_GOOGLE = typeof google !== 'undefined' && google.script && google.script.run;
 
 let ROLE = '', ADV = null, CASH = null, cashTimer = null;
+let OUTLET = '', MGR = null, CDP_MANUAL = false;
 // This tablet's own id, so the same tablet can always log back in with the same PIN.
 function devId() {
   let d = null;
@@ -702,7 +768,7 @@ const L = k => (INIT.lists && INIT.lists[k]) || [];
 const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const todayIso = () => isoOf(new Date());
 const dmy = iso => iso ? iso.split('-').reverse().join('-') : '';
-const VIEWS = ['loading', 'vLogin', 'vChoose', 'vAdv', 'vForm', 'vSlip', 'vReprint', 'vUpdate', 'vCancel', 'vCash', 'vDash'];
+const VIEWS = ['loading', 'vLogin', 'vChoose', 'vMgr', 'vStaff', 'vAdv', 'vForm', 'vSlip', 'vReprint', 'vUpdate', 'vCancel', 'vCash', 'vDash'];
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -718,7 +784,8 @@ const WAIT_TEXT = {
   updateBooking: 'Saving changes…', findBooking: 'Finding booking…', cancelBooking: 'Cancelling…',
   ownerLogin: 'Opening dashboard…', getDashboard: 'Loading dashboard…', cashHome: 'Loading…', cashOther: 'Loading…',
   confirmPayment: 'Saving receipt…', rejectPayment: 'Saving…', findForPayment: 'Finding…', takePayment: 'Saving receipt…',
-  markDisbursement: 'Saving…', markExchange: 'Saving…', getReceipt: 'Opening receipt…'
+  markDisbursement: 'Saving…', markExchange: 'Saving…', pinLogin: 'Checking PIN…', nextNumbers: 'Opening…',
+  listStaff: 'Loading staff…', addStaff: 'Adding…', setStaffActive: 'Saving…', cashEntry: 'Saving…'
 };
 let WAIT_N = 0, QUIET = 0, waitTimer = null;
 function waitOn(fn) {
@@ -810,14 +877,11 @@ window.onload = async () => {
     autocomplete($('a_model'), () => INIT.prices.filter(p => p.company === $('a_company').value).map(p => p.model),
       { strict: true, empty: () => $('a_company').value ? 'No model matches. Check the spelling.' : 'Pick the company first.' });
     autocomplete($('a_colour'), () => L('Colour'), {});
+    kpClear();
     show('vLogin');
-    if (IN_GOOGLE) {
-      try { google.script.url.getLocation(loc => { const v = (loc.parameter || {}).view; if (v === 'dashboard') openDash(); else if (v === 'cashier' || store.get('ksa_cash')) openCashier(); }); } catch (e) {}
-    } else if (new URLSearchParams(location.search).get('view') === 'dashboard') {
-      openDash();
-    } else if (new URLSearchParams(location.search).get('view') === 'cashier' || store.get('ksa_cash')) {
-      openCashier();
-    }
+    // A phone that is remembered goes straight to its screen; everyone else gets the keypad.
+    if (store.get('ksa_owner')) openDash();
+    else if (store.get('ksa_cash')) openCashier();
   } catch (e) { $('loading').textContent = 'Could not load: ' + errMsg(e); }
 };
 
@@ -830,7 +894,7 @@ window.addEventListener('pagehide', () => {
   } catch (e) {}
 });
 
-function homeView() { return TOKEN ? (ROLE === 'Cashier' ? 'vCash' : 'vChoose') : 'vLogin'; }
+function homeView() { return TOKEN ? (ROLE === 'Cashier' ? 'vCash' : 'vChoose') : MGR ? 'vMgr' : 'vLogin'; }
 function goHome() {
   closeDrawer();
   if (RET) { const v = RET; RET = ''; show(v); return; }
@@ -942,19 +1006,84 @@ function enhanceDate(inp) {
 }
 
 /* ---------- login and session ---------- */
+/* ---------- keypad: one PIN screen for everyone ---------- */
+function kpRender() {
+  const n = $('pin').value.length;
+  document.querySelectorAll('#kpDots i').forEach((d, i) => d.classList.toggle('on', i < n));
+}
+function kp(d) {
+  if ($('pin').value.length >= 6) return;
+  $('pin').value += d; $('loginErr').textContent = ''; kpRender();
+  if ($('pin').value.length === 6) setTimeout(login, 120);
+}
+function kpBack() { $('pin').value = $('pin').value.slice(0, -1); kpRender(); }
+function kpClear() { $('pin').value = ''; kpRender(); }
+document.addEventListener('keydown', e => {
+  if ($('vLogin').classList.contains('hide') || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (/^\d$/.test(e.key)) kp(e.key);
+  else if (e.key === 'Backspace') kpBack();
+  else if (e.key === 'Enter' && $('pin').value.length === 6) login();
+});
 async function login() {
   $('loginErr').textContent = '';
+  const pin = $('pin').value.trim();
+  if (!/^\d{6}$/.test(pin)) { $('loginErr').textContent = 'PIN must be 6 digits.'; return; }
   try {
-    const s = await callRetry(null, 'login', $('pin').value.trim(), devId());
-    $('pin').value = '';
-    startSession(s);
-  } catch (e) { $('loginErr').textContent = errMsg(e); }
+    const r = await callRetry(null, 'pinLogin', pin, devId(), $('kpRemember').checked);
+    kpClear();
+    if (r.kind === 'owner') {
+      OPIN = r.token;
+      if ($('kpRemember').checked) store.set('ksa_owner', OPIN); else store.del('ksa_owner');
+      $('kpRemember').checked = false;
+      openDash();
+    } else if (r.kind === 'manager') {
+      mgrStart(pin, r.outlet);
+    } else startSession(r);
+  } catch (e) { kpClear(); $('loginErr').textContent = errMsg(e); }
+}
+
+/* ---------- manager (one per outlet) ---------- */
+function mgrStart(pin, outlet) {
+  MGR = { pin: pin, outlet: outlet };
+  $('who').innerHTML = esc(outlet) + ' Manager · <a href="#" onclick="mgrLogout();return false">Log out</a>';
+  $('mgrTitle').textContent = outlet + ' Manager';
+  show('vMgr');
+}
+function mgrLogout() { MGR = null; $('who').textContent = ''; $('uPin').value = ''; $('mpin').value = ''; kpClear(); show('vLogin'); }
+async function openStaff() {
+  ['sfName', 'sfPin'].forEach(id => { $(id).value = ''; });
+  $('sfErr').textContent = ''; $('sfOk').textContent = '';
+  $('sfTitle').textContent = MGR.outlet + ' staff';
+  show('vStaff');
+  try { renderStaff(await call('listStaff', MGR.pin)); } catch (e) { $('sfErr').textContent = errMsg(e); }
+}
+function renderStaff(list) {
+  $('sfList').innerHTML = list.length ? '<table class="tbl"><tr><th>Name</th><th>Works as</th><th>PIN</th><th class="r"></th></tr>' + list.map(p =>
+    '<tr><td><b>' + esc(p.name) + '</b>' + (p.active ? '' : ' <span class="st no">Inactive</span>') + '</td><td>' + esc(p.role) + '</td><td class="note">' + esc(p.pin) +
+    '</td><td class="r"><button class="linkbtn" onclick="staffActive(\'' + esc(p.name).replace(/'/g, '&#39;') + '\',' + (!p.active) + ')">' + (p.active ? 'Deactivate' : 'Activate again') + '</button></td></tr>').join('') + '</table>'
+    : '<div class="note">No staff yet.</div>';
+}
+async function addStaff() {
+  $('sfErr').textContent = ''; $('sfOk').textContent = '';
+  const p = { name: $('sfName').value.trim(), role: $('sfRole').value, pin: $('sfPin').value.trim() };
+  if (!p.name) { $('sfErr').textContent = 'Enter the name.'; return; }
+  if (!/^\d{6}$/.test(p.pin)) { $('sfErr').textContent = 'PIN must be 6 digits.'; return; }
+  try {
+    renderStaff(await callRetry(null, 'addStaff', MGR.pin, p));
+    $('sfOk').textContent = p.name + ' added as ' + p.role + ' (' + MGR.outlet + '). PIN: ' + p.pin;
+    $('sfName').value = ''; $('sfPin').value = '';
+  } catch (e) { $('sfErr').textContent = errMsg(e); }
+}
+async function staffActive(name, on) {
+  $('sfErr').textContent = ''; $('sfOk').textContent = '';
+  try { renderStaff(await callRetry(null, 'setStaffActive', MGR.pin, name, on)); $('sfOk').textContent = name + (on ? ' can log in again.' : ' can no longer log in.'); }
+  catch (e) { $('sfErr').textContent = errMsg(e); }
 }
 function startSession(s) {
   {
-    TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson';
-    $('who').innerHTML = esc(WHO) + (ROLE === 'Cashier' ? ' · cash counter' : '') + ' · <a href="#" onclick="' + (ROLE === 'Cashier' ? 'cashLogout' : 'logout') + '();return false">Log out</a>';
-    if (ROLE === 'Cashier') { store.set('ksa_cash', { token: s.token, name: s.name, role: s.role }); openCash(); }
+    TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson'; OUTLET = s.outlet || 'HO';
+    $('who').innerHTML = esc(WHO) + ' · ' + esc(OUTLET) + (ROLE === 'Cashier' ? ' cash counter' : '') + ' · <a href="#" onclick="' + (ROLE === 'Cashier' ? 'cashLogout' : 'logout') + '();return false">Log out</a>';
+    if (ROLE === 'Cashier') { store.set('ksa_cash', { token: s.token, name: s.name, role: s.role, outlet: OUTLET }); openCash(); }
     else { ADV = null; $('chAdv').value = ''; $('chErr').textContent = ''; show('vChoose'); }
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
@@ -971,15 +1100,15 @@ function backToChoose() {
 function endSession(msg) {
   const wasCash = ROLE === 'Cashier';
   if (wasCash) store.del('ksa_cash');
-  TOKEN = ''; WHO = ''; ROLE = ''; $('who').textContent = ''; clearInterval(pingTimer); clearInterval(cashTimer);
+  TOKEN = ''; WHO = ''; ROLE = ''; OUTLET = ''; $('who').textContent = ''; clearInterval(pingTimer); clearInterval(cashTimer);
   if (msg && !$('vForm').classList.contains('hide')) { saveDraft(); $('loginErr').textContent = msg; show('vLogin'); }
-  else if (msg && wasCash) { $('cLoginErr').textContent = msg; $('cBody').classList.add('hide'); $('cLogin').classList.remove('hide'); show('vCash'); }
+  else if (msg && wasCash) { $('loginErr').textContent = msg; kpClear(); show('vLogin'); }
   else if (msg && (!$('vAdv').classList.contains('hide') || !$('vChoose').classList.contains('hide'))) { $('loginErr').textContent = msg; show('vLogin'); }
 }
 async function logout() {
   const t = TOKEN; endSession();
   if (t) call('logout', t).catch(() => {});
-  show('vLogin');
+  kpClear(); show('vLogin');
 }
 
 /* ---------- booking form ---------- */
@@ -998,8 +1127,10 @@ async function newBooking(adv) {
   fill('companySel', Array.from(new Set(INIT.companies.map(c => c.company))));
   chips('kit', L('Kit Items')); chips('exDocs', L('Exchange Documents'));
   ['relation', 'house', 'purchaseType'].forEach(id => { $(id).value = ''; });
-  $('exchange').value = 'No';
-  $('acPreview').value = INIT.nextAc ? 'Next: ' + INIT.nextAc + ' (final on save)' : 'Given on save';
+  $('exchange').value = 'No'; $('challanPending').value = 'No';
+  $('acPreview').value = 'Given on save';
+  call('nextNumbers', TOKEN).then(n => { $('acPreview').value = 'Next: ' + n.ac + ' (final on save)'; }).catch(() => {});
+  CDP_MANUAL = false;
   $('bookingDate').value = todayIso();
   $('location').value = 'Indore';
   $('hypAmt').textContent = INIT.hyp; $('rcAmt').textContent = INIT.rc;
@@ -1011,9 +1142,9 @@ async function newBooking(adv) {
   if (ADV) {
     const a = ADV.d;
     $('name').value = a.name; $('mobile').value = a.mobile;
+    if (a.mobile2) $('refMobile').value = a.mobile2;
     if (a.colour) $('colour').value = a.colour;
     $('remarks').value = 'From advance ' + a.ref;
-    $('pays').innerHTML = ''; addPay('pays');
   }
   toggle(); calc();
   const dr = store.get('ksa_draft');
@@ -1069,79 +1200,113 @@ function onModel() {
 }
 function advAmt() { return ADV ? ADV.r.received + ADV.r.pending : 0; }
 function showAdvBanner() {
-  if (!ADV) { $('advBanner').classList.add('hide'); $('advNote').textContent = ''; return; }
+  if (!ADV) { $('advBanner').classList.add('hide'); $('advLine').innerHTML = ''; return; }
   const a = ADV.d, r = ADV.r;
   $('advBanner').innerHTML = '<b>Booking from advance ' + esc(a.ref) + '</b> · ' + esc(a.name) + ' · ' + esc(a.company + ' ' + a.model) +
-    '<br>Advance ' + rupee(advAmt()) + ' (' + (r.received ? rupee(r.received) + ' received' : '') + (r.received && r.pending ? ', ' : '') +
-    (r.pending ? rupee(r.pending) + ' still at the cash counter' : '') + '). It moves to this booking when you save.' +
+    '<br>The advance of ' + rupee(advAmt()) + ' is the first line of the down payment.' +
     '<br><span class="note">Enter the chassis (or tick "not allotted") and pick the model again. Advance was for ' + esc(a.company + ' ' + a.model) + '.</span>';
   $('advBanner').classList.remove('hide');
-  $('advNote').textContent = 'Plus advance ' + rupee(advAmt()) + ' from ' + a.ref;
+  $('advLine').innerHTML = '<div class="pay advline"><div><b>' + rupee(advAmt()) + '</b> · Advance ' + esc(a.ref) + ' · ' +
+    (r.received ? rupee(r.received) + ' received' : '') + (r.received && r.pending ? ', ' : '') + (r.pending ? rupee(r.pending) + ' at the cash counter' : '') + '</div></div>';
 }
 function onPurchaseType() { $('hypTick').checked = $('purchaseType').value === 'Finance'; toggle(); calc(); }
 function orp() {
   return num($('ex').value) + num($('rto').value) + num($('ins').value) + num($('ptax').value) + num($('acc').value)
-    + ($('hypTick').checked ? INIT.hyp : 0) + ($('rcTick').checked ? INIT.rc : 0) - num($('discount').value);
+    + ($('hypTick').checked ? INIT.hyp : 0) + ($('rcTick').checked ? INIT.rc : 0) + num($('other').value) - num($('discount').value);
 }
 function payTotal(box) { return payments(box).reduce((a, p) => a + num(p.amount), 0); }
+function autoCdp() {
+  const exch = $('exchange').value === 'Yes' ? num($('exAmount').value) : 0;
+  const disb = $('purchaseType').value === 'Finance' ? num($('disbAmount').value) : 0;
+  return Math.max(0, Math.round(orp() - disb - exch));
+}
+// Committed DP fills itself (ORP - disbursement - exchange) until the salesperson changes it.
 function calc() {
   const o = orp();
   $('orpOut').textContent = rupee(o);
-  const paid = payTotal('pays');
-  $('payTotal').textContent = rupee(paid);
-  const exch = $('exchange').value === 'Yes' ? num($('exAmount').value) : 0;
-  const disb = $('purchaseType').value === 'Finance' ? num($('disbAmount').value) : 0;
-  const bal = Math.max(0, o - paid - advAmt() - exch - disb);
-  $('balOut').textContent = rupee(bal);
-  $('balOut').className = 'big ' + (bal > 0 ? 'neg' : 'pos');
-  $('addPayBtn').classList.toggle('hide', $('pays').children.length >= INIT.maxPayments);
+  const auto = autoCdp();
+  if (!CDP_MANUAL) $('committedDp').value = auto ? String(auto) : '';
+  const cdp = num($('committedDp').value);
+  $('cdpNote').innerHTML = CDP_MANUAL && cdp !== auto
+    ? 'Changed by hand (auto would be ' + rupee(auto) + ') · <a href="#" onclick="CDP_MANUAL=false;calc();return false">use auto</a>'
+    : 'Auto: ORP − disbursement − exchange. You can change it.';
+  $('cdpShow').innerHTML = 'Committed DP <b>' + rupee(cdp) + '</b>';
+  const lines = payTotal('pays') + advAmt();
+  const rem = Math.round(cdp - lines);
+  $('remainOut').textContent = rupee(rem);
+  $('remainOut').classList.toggle('bad', rem !== 0);
+  $('remainNote').textContent = rem > 0 ? 'Add lines for ' + rupee(rem) + ' more (use Credit if the customer will pay later).'
+    : rem < 0 ? 'Lines are ' + rupee(-rem) + ' more than the committed DP.' : 'Down payment is fully split. Ready to save.';
+  $('addPayBtn').classList.toggle('hide', $('pays').children.length >= 12);
 }
 function toggle() {
+  const fin = $('purchaseType').value === 'Finance';
   $('rentBox').classList.toggle('hide', $('house').value !== 'Rented');
-  $('finBox').classList.toggle('hide', $('purchaseType').value !== 'Finance');
+  $('finBox').classList.toggle('hide', !fin);
   $('exBox').classList.toggle('hide', $('exchange').value !== 'Yes');
+  $('challanBox').classList.toggle('hide', $('challanPending').value !== 'Yes');
+  // Committed DP sits beside the disbursement for finance, at the top of the down payment otherwise.
+  const slot = fin ? $('cdpSlotFin') : $('cdpSlotDp');
+  if ($('cdpWrap').parentNode !== slot) slot.appendChild($('cdpWrap'));
+  $('cdpShow').classList.toggle('hide', !fin);
 }
 
 /* ---------- payments (used by booking and update) ---------- */
+// One down-payment line: amount, mode (or Credit) and its date on the right.
 function addPay(boxId, p) {
   const box = $(boxId);
-  if (box.children.length >= INIT.maxPayments) return;
+  if (box.children.length >= 12) return;
   p = p || {};
   const d = document.createElement('div');
   d.className = 'pay';
   d.innerHTML = '<input class="pAmt" inputmode="decimal" placeholder="Amount" oninput="calc()" value="' + esc(p.amount || '') + '">' +
-    '<select class="pMode"><option></option>' + L('Payment Mode').map(m => '<option' + (m === p.mode ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' +
-    '<button title="Remove" onclick="this.parentNode.remove();calc()">×</button>';
+    '<select class="pMode" onchange="payModeChanged(this)"><option></option>' + L('Payment Mode').concat(['Credit']).map(m => '<option' + (m === p.mode ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' +
+    '<button title="Remove" onclick="this.parentNode.remove();calc()">×</button>' +
+    '<div class="pdl"><span class="pdLab">' + (p.mode === 'Credit' ? 'Will pay on' : 'Date') + '</span><input class="pDate" type="date"></div>';
   box.appendChild(d);
+  const di = d.querySelector('.pDate');
+  di.value = p.date || todayIso();
+  enhanceDate(di);
+  calc();
+}
+function payModeChanged(sel) {
+  const row = sel.closest('.pay');
+  row.querySelector('.pdLab').textContent = sel.value === 'Credit' ? 'Will pay on' : 'Date';
   calc();
 }
 function payments(boxId) {
-  return Array.prototype.map.call($(boxId).children, r => ({ amount: r.querySelector('.pAmt').value, mode: r.querySelector('.pMode').value }));
+  return Array.prototype.map.call($(boxId).children, r => ({ amount: r.querySelector('.pAmt').value, mode: r.querySelector('.pMode').value,
+    date: r.querySelector('.pDate').value }));
 }
 // Payment lines with their cashier status (slip, update screen).
 function stTag(st) {
   const c = st === 'Received' ? 'ok' : st === 'Pending' ? 'wait' : 'no';
-  return '<span class="st ' + c + '">' + esc(st === 'Pending' ? 'At cash counter' : st) + '</span>';
+  return '<span class="st ' + c + '">' + esc(st === 'Pending' ? 'To collect' : st) + '</span>';
 }
 function payTable(list) {
   if (!list || !list.length) return '<div class="note">No payments yet.</div>';
-  return '<table class="plist">' + list.map(p => '<tr><td>' + rupee(p.amount) + ' · ' + esc(p.mode) + (p.txn ? '<br><span class="note">Ref. ' + esc(p.txn) + '</span>' : '') +
-    (p.note ? '<br><span class="note">' + esc(p.note) + '</span>' : '') + '</td><td>' + stTag(p.status) +
-    (p.receipt ? '<br><span class="note">' + esc(p.receipt) + (p.date ? ' · ' + dmy(p.date) : '') + '</span>' : '') + '</td></tr>').join('') + '</table>';
+  return '<table class="plist">' + list.map(p => '<tr><td>' + rupee(p.amount) + ' · ' + esc(p.mode) + (p.mode === 'Credit' && p.date ? ' (due ' + dmy(p.date) + ')' : '') +
+    (p.txn ? '<br><span class="note">Ref. ' + esc(p.txn) + '</span>' : '') + (p.note ? '<br><span class="note">' + esc(p.note) + '</span>' : '') + '</td><td>' + stTag(p.status) +
+    (p.status === 'Received' && p.date ? '<br><span class="note">' + dmy(p.date) + '</span>' : '') + '</td></tr>').join('') + '</table>';
 }
 
 /* ---------- draft kept on the tablet ---------- */
 const FIELDS = ['chassis', 'company', 'dealer', 'model', 'colour', 'engine', 'bookingDate', 'name', 'relation', 'father', 'dob',
   'leadSource', 'address', 'location', 'mobile', 'refMobile', 'occupation', 'house', 'ex', 'rto', 'ins', 'ptax', 'acc',
   'discount', 'purchaseType', 'financer', 'hypState', 'emiAmount', 'emiTenure', 'roi', 'disbAmount', 'disbDate', 'opf',
-  'cibil', 'finExec', 'balanceDueDate', 'exchange', 'exVehicle', 'exYear', 'exRc', 'exchanger', 'exAmount',
-  'regNo', 'rcDate', 'rtoTaxPaid', 'dpCheque', 'remarks'];
+  'cibil', 'finExec', 'exchange', 'exVehicle', 'exYear', 'exRc', 'exchanger', 'exAmount',
+  'regNo', 'rcDate', 'rtoTaxPaid', 'dpCheque', 'remarks', 'other', 'otherRemark', 'committedDp',
+  'challanPending', 'challanCount', 'challanAmount', 'challanRemarks'];
 function collect() {
   const d = {};
   FIELDS.forEach(id => { d[id] = $(id).value.trim(); });
   d.hypTick = $('hypTick').checked; d.rcTick = $('rcTick').checked; d.chassisPending = $('chassisPending').checked;
   d.payments = payments('pays'); d.kit = ticked('kit'); d.exDocs = ticked('exDocs');
   d.advRef = ADV ? ADV.d.ref : '';
+  d.cdpManual = CDP_MANUAL;
+  // Balance due date = the earliest date a credit line will be paid.
+  const due = d.payments.filter(p => p.mode === 'Credit' && num(p.amount) > 0 && p.date).map(p => p.date).sort();
+  d.balanceDueDate = due[0] || '';
   return d;
 }
 function saveDraft() { if (!$('vForm').classList.contains('hide')) store.set('ksa_draft', { at: Date.now(), d: collect() }); }
@@ -1162,6 +1327,7 @@ function restoreDraft() {
   ['dealer', 'model'].forEach(id => { $(id).value = d[id] || ''; });
   FIELDS.filter(id => ['chassis', 'company', 'dealer', 'model'].indexOf(id) < 0).forEach(id => { $(id).value = d[id] || ''; });
   $('hypTick').checked = !!d.hypTick; $('rcTick').checked = !!d.rcTick;
+  CDP_MANUAL = !!d.cdpManual;
   chips('kit', L('Kit Items'), d.kit); chips('exDocs', L('Exchange Documents'), d.exDocs);
   $('pays').innerHTML = '';
   (d.payments && d.payments.length ? d.payments : [{}]).forEach(p => addPay('pays', p));
@@ -1187,7 +1353,13 @@ function validate(d) {
   if (d.refMobile && !/^[6-9][0-9]{9}$/.test(d.refMobile)) { errs.push('Reference mobile must be a 10-digit number.'); $('refMobile').classList.add('bad'); }
   if (d.purchaseType === 'Finance') need('financer', 'Financer');
   if (d.exchange === 'Yes') { need('exchanger', 'Exchanger'); need('exAmount', 'Exchange amount'); }
-  d.payments.forEach(p => { if (num(p.amount) > 0 && !p.mode) errs.push('Pick a mode for each payment.'); });
+  if (num(d.other) > 0 && !d.otherRemark) { errs.push('Write what the other charges are for.'); $('otherRemark').classList.add('bad'); }
+  d.payments.forEach(p => {
+    if (num(p.amount) > 0 && !p.mode) errs.push('Pick a mode for each down-payment line.');
+    if (num(p.amount) > 0 && !p.date) errs.push(p.mode === 'Credit' ? 'Enter the date the customer will pay each credit line.' : 'Enter the date of each down-payment line.');
+  });
+  const rem = Math.round(num(d.committedDp) - d.payments.reduce((a, p) => a + num(p.amount), 0) - advAmt());
+  if (rem !== 0) { errs.push('Balance remaining must be ₹0 (now ' + rupee(rem) + '). Add or change the down-payment lines.'); $('remainOut').classList.add('bad'); }
   return Array.from(new Set(errs));
 }
 function readFile(f) {
@@ -1245,7 +1417,7 @@ function tr(k, v) { return '<tr><td class="k">' + esc(k) + '</td><td>' + esc(v) 
 function sec(t) { return '<tr><td class="sec" colspan="2">' + esc(t) + '</td></tr>'; }
 function renderSlip(d, r) {
   LAST = { d: d, r: r };
-  $('slipWa').classList.remove('hide'); rcptButtons(false);
+  $('slipWa').classList.remove('hide');
   const amt = v => (String(v == null ? '' : v).trim() === '' ? '' : rupee(num(v)));
   const plist = (r.payList || []).filter(p => p.status === 'Received' || p.status === 'Pending');
   const paid = r.payTotal || 0, pend = r.pending || 0;
@@ -1261,6 +1433,7 @@ function renderSlip(d, r) {
        tr('P/Tax / other charges', amt(d.ptax)) + tr('Accessories', amt(d.acc));
   if (r.hyp) h += tr('HYP charge', rupee(r.hyp));
   if (r.rc) h += tr('RC charge', rupee(r.rc));
+  if (num(d.other)) h += tr('Other charges' + (d.otherRemark ? ' (' + d.otherRemark + ')' : ''), rupee(num(d.other)));
   if (num(d.discount)) h += tr('Discount', '- ' + rupee(num(d.discount)));
   h += '<tr><td class="k"><b>On-road price</b></td><td><b>' + rupee(r.orp) + '</b></td></tr>';
   h += tr('Purchase type', d.purchaseType);
@@ -1274,15 +1447,17 @@ function renderSlip(d, r) {
     h += sec('Exchange vehicle') + tr('Vehicle', d.exVehicle + (d.exYear ? ' (' + d.exYear + ')' : '')) +
          tr('RC no.', String(d.exRc || '').toUpperCase()) + tr('Exchanger', d.exchanger) + tr('Amount', amt(d.exAmount)) +
          tr('Documents', (d.exDocs || []).join(', '));
+    if (d.challanPending === 'Yes') h += tr('Pending challans', (d.challanCount ? d.challanCount + ' challan(s), ' : '') + amt(d.challanAmount) + (d.challanRemarks ? ' · ' + d.challanRemarks : ''));
   }
-  h += sec('Payments' + (d.advRef ? ' (includes advance ' + d.advRef + ')' : ''));
+  const cdp = r.cdp != null && r.cdp !== '' ? r.cdp : num(d.committedDp);
+  h += sec('Down payment') + '<tr><td class="k"><b>Committed DP</b></td><td><b>' + rupee(cdp) + '</b></td></tr>';
   plist.forEach((p, i) => {
-    h += tr('Payment ' + (i + 1), rupee(p.amount) + ' · ' + p.mode + ' · ' + (p.status === 'Received' ? 'Received' + (p.receipt ? ', receipt ' + p.receipt : '') + (p.date ? ', ' + dmy(p.date) : '') : 'To be paid at cash counter'));
+    const what = p.adv && !d.advRef ? '' : (p.adv ? ' · Advance ' + p.adv : '');
+    h += tr('Line ' + (i + 1), rupee(p.amount) + ' · ' + (p.mode === 'Credit' ? 'Credit, to pay on ' + dmy(p.date) : p.mode + (p.date ? ', ' + dmy(p.date) : '')) + what +
+      (p.status === 'Received' ? ' · Received' : ''));
   });
-  h += '<tr><td class="k"><b>Total received</b></td><td><b>' + rupee(paid) + '</b></td></tr>';
-  if (pend > 0) h += tr('To pay at cash counter', rupee(pend));
-  const due = Math.max(0, (r.balance || 0) - pend);
-  if (due > 0) h += tr('Balance due' + (pend > 0 ? ' after that' : ''), rupee(due) + (d.balanceDueDate ? ' by ' + dmy(d.balanceDueDate) : ''));
+  h += tr('Received so far', rupee(paid));
+  if (pend > 0) h += tr('Still to pay', rupee(pend));
   h += sec('Delivery') + tr('Kit given', (d.kit || []).join(', ')) + tr('Reg. no.', String(d.regNo || '').toUpperCase()) +
        tr('RC given date', dmy(d.rcDate)) + tr('RTO tax paid', amt(d.rtoTaxPaid)) + tr('DP cheque', d.dpCheque) + tr('Remarks', d.remarks);
   h += '</table><div class="sign"><span>Customer signature</span><span>For ' + esc(INIT.business) + '</span></div>';
@@ -1293,7 +1468,6 @@ function renderSlip(d, r) {
 function waShare() {
   if (!LAST) return;
   if (LAST.adv) return waAdv();
-  if (LAST.receipt) return waReceipt();
   const d = LAST.d, r = LAST.r;
   const lines = [INIT.business, 'Booking A/c No. ' + r.acNo + ' dated ' + dmy(d.bookingDate),
     'Customer: ' + d.name, 'Vehicle: ' + d.company + ' ' + d.model + (d.colour ? ' (' + d.colour + ')' : ''),
@@ -1308,10 +1482,11 @@ function waShare() {
 
 /* ---------- reprint (no login) ---------- */
 function openReprint() { $('rAc').value = ''; $('rErr').textContent = ''; show('vReprint'); }
+function slipAuth() { return MGR ? MGR.pin : TOKEN || OPIN; }
 async function doReprint() { $('rErr').textContent = ''; try { await reprintAc($('rAc').value.trim()); } catch (e) { $('rErr').textContent = errMsg(e); } }
 async function reprintAc(ac) {
-  const from = ['vDash', 'vUpdate', 'vCash'].find(v => !$(v).classList.contains('hide')) || '';
-  const s = await call('getSlip', ac);
+  const from = ['vDash', 'vUpdate', 'vCash', 'vReprint'].find(v => !$(v).classList.contains('hide')) || '';
+  const s = await call('getSlip', ac, slipAuth());
   RET = from;
   if (s.kind === 'adv') renderAdvSlip(s); else renderSlip(s.d, s.r);
   $('slipMsg').classList.add('hide');
@@ -1322,6 +1497,7 @@ async function reprintAc(ac) {
 /* ---------- update a booking (manager) ---------- */
 function openUpdate() {
   ['uPin', 'uAc'].forEach(id => { $(id).value = ''; });
+  $('uPin').value = MGR ? MGR.pin : '';
   $('uErr').textContent = ''; $('uFind').classList.remove('hide'); $('uBody').classList.add('hide');
   show('vUpdate');
 }
@@ -1356,9 +1532,7 @@ function uCalc() {
   if (!U) return;
   const paid = U.r.payTotal || 0;
   $('u_payTotal').textContent = rupee(paid);
-  const exch = U.d.exchange === 'Yes' ? num(U.d.exAmount) : 0;
-  const disb = U.d.purchaseType === 'Finance' ? num($('u_disbAmount').value) : 0;
-  const bal = Math.max(0, U.r.orp - paid - exch - disb);
+  const bal = Math.max(0, num(U.r.cdp) - paid);
   $('u_balOut').textContent = rupee(bal);
   $('u_balOut').className = 'big ' + (bal > 0 ? 'neg' : 'pos');
 }
@@ -1382,6 +1556,7 @@ async function saveUpdate() {
 /* ---------- cancellation ---------- */
 function openCancel() {
   ['mpin', 'cAc', 'cRemarks'].forEach(id => { $(id).value = ''; });
+  $('mpin').value = MGR ? MGR.pin : '';
   fill('cReason', L('Cancel Reason'));
   $('cErr').textContent = ''; $('cBox').classList.add('hide'); $('cDone').classList.add('hide');
   $('cCard').classList.remove('hide');
@@ -1425,7 +1600,7 @@ async function doCancel() {
 
 /* ---------- advance booking (salesperson) ---------- */
 function openAdv() {
-  ['a_name', 'a_mobile', 'a_model', 'a_colour', 'a_amount', 'a_remarks'].forEach(id => { $(id).value = ''; });
+  ['a_name', 'a_mobile', 'a_mobile2', 'a_model', 'a_colour', 'a_amount', 'a_remarks'].forEach(id => { $(id).value = ''; });
   fill('a_company', Array.from(new Set(INIT.prices.map(p => p.company))));
   fill('a_mode', L('Payment Mode'));
   $('a_date').value = todayIso();
@@ -1433,12 +1608,13 @@ function openAdv() {
   show('vAdv');
 }
 async function saveAdv() {
-  const d = { token: TOKEN, name: $('a_name').value.trim(), mobile: $('a_mobile').value.trim(), date: $('a_date').value,
+  const d = { token: TOKEN, name: $('a_name').value.trim(), mobile: $('a_mobile').value.trim(), mobile2: $('a_mobile2').value.trim(), date: $('a_date').value,
     company: $('a_company').value, model: $('a_model').value.trim(), colour: $('a_colour').value.trim(),
     amount: $('a_amount').value.trim(), mode: $('a_mode').value, remarks: $('a_remarks').value.trim() };
   const errs = [];
   if (!d.name) errs.push('Customer name is missing.');
   if (!/^[6-9][0-9]{9}$/.test(d.mobile)) errs.push('Mobile must be a 10-digit number.');
+  if (d.mobile2 && !/^[6-9][0-9]{9}$/.test(d.mobile2)) errs.push('Mobile 2 must be a 10-digit number (or leave it empty).');
   if (!d.company) errs.push('Pick the company.');
   if (!d.model || INIT.prices.filter(p => p.company === d.company).map(p => p.model).indexOf(d.model) === -1) errs.push('Pick the model from the suggestion list.');
   if (num(d.amount) <= 0) errs.push('Enter the advance amount.');
@@ -1469,17 +1645,16 @@ async function fromAdvance() {
 function renderAdvSlip(x) {
   const d = x.d, r = x.r;
   LAST = { adv: true, d: d, r: r };
-  $('slipWa').classList.add('hide'); // the cashier sends the message once the money is received
-  rcptButtons(false);
+  $('slipWa').classList.add('hide');
   let h = (d.status === 'Cancelled' ? '<div class="stamp">CANCELLED</div>' : '') +
     '<h2>' + esc(INIT.business) + '</h2><div class="sub">Advance booking</div><table>';
   h += tr('Advance no.', d.ref) + tr('Date', dmy(d.date)) + tr('Salesperson', r.salesperson);
   if (d.status === 'Converted') h += tr('Booked as', 'A/c No. ' + d.convertedAc);
-  h += sec('Customer') + tr('Name', d.name) + tr('Mobile', d.mobile);
+  h += sec('Customer') + tr('Name', d.name) + tr('Mobile', d.mobile + (d.mobile2 ? ' / ' + d.mobile2 : ''));
   h += sec('Vehicle wanted') + tr('Company / model', d.company + ' ' + d.model) + tr('Colour', d.colour);
   h += sec('Advance') + tr('Advance amount', rupee(d.amount));
   (d.payments || []).forEach((p, i) => {
-    h += tr('Payment ' + (i + 1), rupee(p.amount) + ' · ' + p.mode + ' · ' + (p.status === 'Received' ? 'Received' + (p.receipt ? ', receipt ' + p.receipt : '') : 'To be paid at cash counter'));
+    h += tr('Payment ' + (i + 1), rupee(p.amount) + ' · ' + p.mode + ' · ' + (p.status === 'Received' ? 'Received' : 'To be paid at the cash counter'));
   });
   h += '<tr><td class="k"><b>Received</b></td><td><b>' + rupee(r.received) + '</b></td></tr>';
   if (r.pending > 0) h += tr('To pay at cash counter', rupee(r.pending));
@@ -1504,34 +1679,21 @@ function waOpen(mobile, lines) {
 
 /* ---------- cashier ---------- */
 let CTAB = 'queue', CREF = null;
-// Separate cash counter screen, like the owner dashboard. Remembers the cashier on this device.
 async function openCashier() {
-  $('cLoginErr').textContent = '';
   const saved = store.get('ksa_cash');
   if (saved && saved.token) {
     try { await call('ping', saved.token); startSession(saved); return; }
     catch (e) { store.del('ksa_cash'); }
   }
-  $('cBody').classList.add('hide'); $('cLogin').classList.remove('hide'); $('cpin').value = '';
-  show('vCash');
-  setTimeout(() => $('cpin').focus(), 50);
-}
-async function cashLogin() {
-  $('cLoginErr').textContent = '';
-  try {
-    const s = await callRetry(null, 'login', $('cpin').value.trim(), devId());
-    $('cpin').value = '';
-    if (s.role !== 'Cashier') { call('logout', s.token).catch(() => {}); $('cLoginErr').textContent = 'This is a salesperson PIN. Use the cashier PIN here.'; return; }
-    startSession(s);
-  } catch (e) { $('cLoginErr').textContent = errMsg(e); }
+  kpClear(); show('vLogin');
 }
 async function cashLogout() {
   const t = TOKEN; endSession();
   if (t) call('logout', t).catch(() => {});
-  $('cBody').classList.add('hide'); $('cLogin').classList.remove('hide'); show('vCash');
+  kpClear(); show('vLogin');
 }
 function openCash() {
-  $('cLogin').classList.add('hide'); $('cBody').classList.remove('hide');
+  $('cTitle').textContent = OUTLET + ' cash counter';
   show('vCash'); cashTab('queue');
   loadCash();
   clearInterval(cashTimer);
@@ -1554,25 +1716,31 @@ async function loadCash(quiet) {
   try { const h = await call('cashHome', TOKEN); CASH = Object.assign(CASH || {}, h); renderCash(); }
   catch (e) { const m = errMsg(e); if (/log in again|logged out/i.test(m)) { endSession(m); } else $('cashErr').textContent = m; }
 }
+const refOf = p => p.ac ? 'A/c ' + p.ac : p.adv;
 function renderCash() {
-  const q = CASH.pending;
-  $('cqN').textContent = q.length ? '(' + q.length + ')' : '';
-  $('cQueue').innerHTML = q.length ? q.map(p => '<div class="qitem"><div class="row" style="justify-content:space-between;margin:0"><span class="amt">' + rupee(p.amount) + '</span><span class="st wait">' + esc(p.mode) + '</span></div>' +
-    '<div>' + esc(p.name) + ' · <b>' + esc(p.ac ? 'A/c ' + p.ac : p.adv) + '</b>' + (p.ac && p.adv ? ' <span class="note">(from ' + esc(p.adv) + ')</span>' : '') + '</div>' +
+  const today = CASH.today, now = [], later = [];
+  CASH.pending.forEach(p => (p.mode === 'Credit' && p.due && p.due > today ? later : now).push(p));
+  const item = p => '<div class="qitem"><div class="row" style="justify-content:space-between;margin:0"><span class="amt">' + rupee(p.amount) + '</span><span class="st ' +
+    (p.mode === 'Credit' && p.due && p.due < today ? 'no' : 'wait') + '">' + esc(p.mode === 'Credit' ? 'Credit · due ' + dmy(p.due) : p.mode) + '</span></div>' +
+    '<div>' + esc(p.name) + ' · <b>' + esc(refOf(p)) + '</b>' + (p.ac && p.adv ? ' <span class="note">(advance ' + esc(p.adv) + ')</span>' : '') + '</div>' +
     '<div class="note">Entered by ' + esc(p.by) + ' · ' + esc(p.at) + '</div>' +
-    '<div class="row"><button class="primary" onclick="openConfirm(\'' + esc(p.id) + '\')">Received</button><button onclick="openReject(\'' + esc(p.id) + '\')">Not received</button></div></div>').join('')
-    : '<div class="note">Nothing waiting. New entries appear here by themselves.</div>';
-  renderOther();
-  const rec = CASH.today.filter(p => p.status === 'Received'), byMode = {};
-  rec.forEach(p => { const k = p.type === 'Customer' ? p.mode : (p.type === 'Disbursement' ? 'Finance (bank)' : 'Exchanger'); byMode[k] = (byMode[k] || 0) + p.amount; });
-  const total = rec.reduce((a, p) => a + p.amount, 0);
-  $('cTally').innerHTML = '<div class="tally"><div><span>Total today</span><b>' + rupee(total) + '</b></div>' +
-    Object.keys(byMode).sort().map(k => '<div><span>' + esc(k) + '</span><b>' + rupee(byMode[k]) + '</b></div>').join('') + '</div>';
-  $('cToday').innerHTML = CASH.today.length ? '<table class="tbl"><tr><th>Receipt</th><th>From</th><th class="r">Amount</th></tr>' +
-    CASH.today.slice().reverse().map(p => '<tr' + (p.receipt ? ' class="click" onclick="showReceipt(\'' + esc(p.id) + '\')"' : '') + '><td>' + esc(p.receipt || '—') +
-    '<br><span class="note">' + esc(p.confirmedAt.slice(11)) + '</span></td><td>' + esc(p.name) + ' · ' + esc(p.ref) + '<br><span class="note">' + esc(p.type === 'Customer' ? p.mode : p.type) +
-    (p.txn ? ' · ' + esc(p.txn) : '') + ' · ' + esc(p.confirmedBy) + '</span></td><td class="r">' + (p.status === 'Received' ? rupee(p.amount) : stTag(p.status)) + '</td></tr>').join('') + '</table>'
-    : '<div class="note">Nothing received yet today.</div>';
+    '<div class="row"><button class="primary" onclick="openConfirm(\'' + esc(p.id) + '\')">Received</button><button onclick="openReject(\'' + esc(p.id) + '\')">Not received</button></div></div>';
+  $('cqN').textContent = now.length ? '(' + now.length + ')' : '';
+  $('cQueue').innerHTML = (now.length ? now.map(item).join('') : '<div class="note">Nothing to collect now. New entries appear here by themselves.</div>') +
+    (later.length ? '<h3 style="margin-top:18px">Credit, due later (' + later.length + ')</h3>' + later.map(item).join('') : '');
+  $('ctN').textContent = CASH.toCopy.length ? '(' + CASH.toCopy.length + ')' : '';
+  $('cTallyList').innerHTML = CASH.toCopy.length ? CASH.toCopy.map(e => '<div class="qitem"><div class="tally">' + esc(tallyText(e)) + '</div>' +
+    '<div class="row"><button class="primary" onclick="copyTally(\'' + esc(e.id) + '\')">Copy for Tally</button></div></div>').join('')
+    : '<div class="note">Everything is in Tally.</div>';
+  const c = CASH.cash || { inHand: 0, received: 0, deposited: 0, expenses: 0 };
+  $('cihOut').textContent = rupee(c.inHand);
+  $('cihNote').textContent = 'Cash received ' + rupee(c.received) + ' − deposited to bank ' + rupee(c.deposited) + ' − expenses ' + rupee(c.expenses);
+  const mv = CASH.moves.slice().sort((x, y) => (x.at || '') < (y.at || '') ? 1 : -1);
+  $('cMoves').innerHTML = mv.length ? '<table class="tbl"><tr><th>What</th><th class="r">Cash</th></tr>' + mv.map(e => {
+    if (e.kind === 'cashbook') return '<tr><td>' + (e.type === 'Deposit' ? 'Deposited to ' + esc(e.head) : 'Expense: ' + esc(e.remark)) + '<br><span class="note">' + esc(e.ref || '') + ' ' + esc(e.by) + '</span></td><td class="r neg">−' + rupee(e.amount) + '</td></tr>';
+    return '<tr><td>' + esc(e.name) + ' · ' + esc(refOf(e)) + '<br><span class="note">' + esc(e.type === 'Customer' ? e.mode : e.type + ' · ' + e.mode) + (e.txn ? ' · ' + esc(e.txn) : '') + '</span></td><td class="r">' +
+      (e.mode === 'Cash' ? '+' + rupee(e.amount) : '<span class="note">' + rupee(e.amount) + ' (not cash)</span>') + '</td></tr>';
+  }).join('') + '</table>' : '<div class="note">No movements yet today.</div>';
 }
 function renderOther() {
   if (!CASH || !CASH.fin) return;
@@ -1590,23 +1758,24 @@ function cashDrawer(title, body) {
 }
 function openConfirm(id) {
   const p = CASH.pending.find(x => x.id === id); if (!p) return;
-  cashDrawer('Confirm money received', '<div class="summary" style="margin-bottom:12px"><span style="font-weight:700">' + esc(p.name) + ' · ' + esc(p.ac ? 'A/c ' + p.ac : p.adv) + '</span>' +
-    '<br>' + esc(p.by) + ' entered ' + rupee(p.amount) + ' by ' + esc(p.mode) + '</div><div class="grid">' +
+  cashDrawer('Money received', '<div class="summary" style="margin-bottom:12px"><span style="font-weight:700">' + esc(p.name) + ' · ' + esc(refOf(p)) + '</span>' +
+    '<br>' + esc(p.by) + ' entered ' + rupee(p.amount) + ' · ' + esc(p.mode === 'Credit' ? 'Credit, due ' + dmy(p.due) : p.mode) + '</div><div class="grid">' +
     '<div><label class="l req">Amount actually received</label><input id="cfAmt" inputmode="decimal" value="' + p.amount + '"></div>' +
-    '<div><label class="l req">Mode</label><select id="cfMode">' + modeOpts(p.mode) + '</select></div>' +
+    '<div><label class="l req">Paid by</label><select id="cfMode">' + modeOpts(p.mode === 'Credit' ? 'Cash' : p.mode) + '</select></div>' +
     '<div class="full"><label class="l">UPI / card / cheque / bank ref. (needed unless cash)</label><input id="cfTxn"></div></div>' +
-    '<p id="cfErr" class="err"></p><button class="primary" id="cfBtn" style="width:100%" onclick="doConfirm(\'' + esc(id) + '\')">Confirm and print receipt</button>');
+    '<p id="cfErr" class="err"></p><button class="primary" id="cfBtn" style="width:100%" onclick="doConfirm(\'' + esc(id) + '\')">Mark as received</button>');
 }
 async function doConfirm(id) {
   $('cfErr').textContent = ''; $('cfBtn').disabled = true;
   try {
     const it = await callRetry(n => { $('cfBtn').textContent = 'Busy, trying again (' + n + ')…'; }, 'confirmPayment', TOKEN, id, { amount: $('cfAmt').value, mode: $('cfMode').value, txn: $('cfTxn').value.trim() });
-    closeDrawer(); renderReceipt(it); quietly(() => loadCash(true));
-  } catch (e) { $('cfErr').textContent = errMsg(e); $('cfBtn').disabled = false; $('cfBtn').textContent = 'Confirm and print receipt'; }
+    showTallyFor(it);
+    quietly(() => loadCash(true));
+  } catch (e) { $('cfErr').textContent = errMsg(e); $('cfBtn').disabled = false; $('cfBtn').textContent = 'Mark as received'; }
 }
 function openReject(id) {
   const p = CASH.pending.find(x => x.id === id); if (!p) return;
-  cashDrawer('Money not received', '<div class="summary" style="margin-bottom:12px">' + rupee(p.amount) + ' · ' + esc(p.mode) + ' · ' + esc(p.name) + ' · ' + esc(p.ac ? 'A/c ' + p.ac : p.adv) + '</div>' +
+  cashDrawer('Money not received', '<div class="summary" style="margin-bottom:12px">' + rupee(p.amount) + ' · ' + esc(p.mode) + ' · ' + esc(p.name) + ' · ' + esc(refOf(p)) + '</div>' +
     '<label class="l req">Why? (e.g. customer did not come, cheque bounced, UPI failed)</label><input id="rjWhy">' +
     '<p id="rjErr" class="err"></p><button class="danger" id="rjBtn" style="width:100%;margin-top:8px" onclick="doReject(\'' + esc(id) + '\')">Mark as not received</button>');
 }
@@ -1621,12 +1790,12 @@ async function findPay() {
     const f = await call('findForPayment', TOKEN, $('tRef').value.trim());
     CREF = f;
     $('tSum').innerHTML = '<b>' + esc(f.kind === 'adv' ? 'Advance ' + f.ref : 'A/c No. ' + f.ref) + '</b> · ' + esc(f.name) + ' · ' + esc(f.mobile) +
-      '<br>' + esc(f.vehicle) + (f.kind === 'adv' ? '<br>Advance ' + rupee(f.amount) : '<br>ORP ' + rupee(f.orp) + (f.exch ? ' · Exchange ' + rupee(f.exch) : '') + (f.disb ? ' · Disbursement ' + rupee(f.disb) : '')) +
-      '<br>Received ' + rupee(f.received) + (f.pending ? ' · <b>' + rupee(f.pending) + ' waiting in "To confirm"</b>' : '') +
-      (f.kind === 'booking' ? '<br><b>Balance due ' + rupee(f.balance) + '</b>' : '') + payTable(f.list);
+      '<br>' + esc(f.vehicle) + (f.kind === 'adv' ? '<br>Advance ' + rupee(f.amount) : '<br>Committed DP ' + rupee(f.cdp) + ' · ORP ' + rupee(f.orp)) +
+      '<br>Received ' + rupee(f.received) + (f.pending ? ' · <b>' + rupee(f.pending) + ' already in "To collect"</b>' : '') +
+      (f.kind === 'booking' ? '<br><b>Still to pay ' + rupee(f.balance) + '</b>' : '') + payTable(f.list);
     ['tAmt', 'tTxn', 'tNote'].forEach(id => { $(id).value = ''; });
     $('tMode').value = 'Cash';
-    $('tBtn').disabled = false; $('tBtn').textContent = 'Save and print receipt';
+    $('tBtn').disabled = false; $('tBtn').textContent = 'Save';
     $('tBox').classList.remove('hide');
   } catch (e) { $('tErr').textContent = errMsg(e); }
 }
@@ -1637,8 +1806,8 @@ async function takePay() {
   try {
     const it = await callRetry(n => { $('tBtn').textContent = 'Busy, trying again (' + n + ')…'; }, 'takePayment', TOKEN, CREF.ref, { amount: $('tAmt').value, mode: $('tMode').value, txn: $('tTxn').value.trim(), note: $('tNote').value.trim() });
     $('tBox').classList.add('hide'); $('tRef').value = ''; CREF = null;
-    renderReceipt(it); quietly(() => loadCash(true));
-  } catch (e) { $('tErr').textContent = errMsg(e); $('tBtn').disabled = false; $('tBtn').textContent = 'Save and print receipt'; }
+    showTallyFor(it); quietly(() => loadCash(true));
+  } catch (e) { $('tErr').textContent = errMsg(e); $('tBtn').disabled = false; $('tBtn').textContent = 'Save'; }
 }
 function openOther(kind, ac) {
   const x = (CASH[kind] || []).find(r => r.ac === ac); if (!x) return;
@@ -1656,212 +1825,89 @@ async function doOther(kind, ac) {
   try { await callRetry(null, kind === 'fin' ? 'markDisbursement' : 'markExchange', TOKEN, ac, u); closeDrawer(); loadOther(); quietly(() => loadCash(true)); }
   catch (e) { $('oErr').textContent = errMsg(e); $('oBtn').disabled = false; }
 }
-async function showReceipt(id) {
-  try { renderReceipt(await call('getReceipt', TOKEN, id)); } catch (e) { $('cashErr').textContent = errMsg(e); }
+function openCashEntry(type) {
+  const dep = type === 'Deposit';
+  const c = (CASH && CASH.cash) || { inHand: 0 };
+  cashDrawer(dep ? 'Cash deposited to bank' : 'Cash expense', '<div class="summary" style="margin-bottom:12px">Cash in hand now <b>' + rupee(c.inHand) + '</b></div><div class="grid">' +
+    '<div><label class="l req">Amount</label><input id="ceAmt" inputmode="decimal"></div>' +
+    (dep ? '<div><label class="l req">Bank</label><input id="ceHead" value="' + esc((CASH.ledgers || {}).bank || '') + '"></div><div><label class="l">Deposit slip no.</label><input id="ceRef"></div>'
+         : '<div class="full"><label class="l req">What was it for?</label><input id="ceRemark" placeholder="e.g. tea, courier, petrol"></div><div><label class="l">Bill / ref no.</label><input id="ceRef"></div>') +
+    '</div><p id="ceErr" class="err"></p><button class="primary" id="ceBtn" style="width:100%" onclick="saveCashEntry(\'' + type + '\')">Save</button>');
 }
-function inWords(n) {
-  n = Math.round(n);
-  if (!n) return 'Zero';
-  const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-  const two = x => x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? ' ' + a[x % 10] : '');
-  const three = x => (x >= 100 ? a[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? two(x % 100) : '');
-  const parts = [];
-  const cr = Math.floor(n / 10000000); n %= 10000000;
-  const lk = Math.floor(n / 100000); n %= 100000;
-  const th = Math.floor(n / 1000); n %= 1000;
-  if (cr) parts.push(three(cr) + ' Crore');
-  if (lk) parts.push(two(lk) + ' Lakh');
-  if (th) parts.push(two(th) + ' Thousand');
-  if (n) parts.push(three(n));
-  return parts.join(' ');
+async function saveCashEntry(type) {
+  $('ceErr').textContent = ''; $('ceBtn').disabled = true;
+  const e = { type: type, amount: $('ceAmt').value, ref: $('ceRef').value.trim(), head: $('ceHead') ? $('ceHead').value.trim() : '', remark: $('ceRemark') ? $('ceRemark').value.trim() : '' };
+  try { const h = await callRetry(null, 'cashEntry', TOKEN, e); CASH = Object.assign(CASH || {}, h); closeDrawer(); renderCash(); }
+  catch (x) { $('ceErr').textContent = errMsg(x); $('ceBtn').disabled = false; }
 }
-function renderReceipt(it) {
-  LAST = { receipt: true, it: it, info: null };
-  $('slipWa').classList.add('hide'); rcptButtons(true);
-  const what = it.type === 'Customer' ? (it.ac ? 'Booking A/c No. ' + it.ac : 'Advance ' + it.adv) : (it.type + ' for A/c No. ' + it.ac);
-  let h = '<h2>' + esc(INIT.business) + '</h2><div class="sub">Payment receipt</div><table>' +
-    tr('Receipt no.', it.receipt || '—') + tr('Date', it.confirmedAt) + tr('Received from', it.name) + tr('Against', what) +
-    '<tr><td class="k"><b>Amount</b></td><td><b>' + rupee(it.amount) + '</b></td></tr>' + tr('In words', 'Rupees ' + inWords(it.amount) + ' only') +
-    tr('Mode', it.mode + (it.txn ? ' · Ref. ' + it.txn : ''));
-  if (it.totalReceived) h += tr('Total received so far', rupee(it.totalReceived));
-  if (it.balance != null && it.ac) h += tr('Balance due', rupee(it.balance));
-  const sg = mySign(it.confirmedBy);
-  h += '</table><div class="sign"><span>Customer signature</span><span>' + (sg ? '<img class="sigimg" src="' + sg + '" alt="">' : '') + 'Cashier: ' + esc(it.confirmedBy) + '</span></div>';
-  $('slipBody').innerHTML = h;
-  $('slipMsg').textContent = 'Receipt ' + (it.receipt || '') + ' saved.';
-  $('slipMsg').classList.remove('hide');
-  RET = 'vCash';
-  show('vSlip');
-}
-function waReceipt() { rcptOpenChat(); }
 
-/* ---------- receipt as a PDF on WhatsApp ----------
-   WhatsApp's free link can only carry text. So: ① open the customer's chat (works for unsaved numbers),
-   ② share the receipt PDF; the chat is then at the top of WhatsApp's list. */
-/* ---------- cashier's signature: drawn once on this device, printed on every receipt PDF ---------- */
-function mySign(name) { const s = store.get('ksa_sign'); return s && s.name === (name || WHO) ? s.img : ''; }
-function openSign(thenSend) {
-  $('drawer').innerHTML = '<div class="top c-green"><button class="close" onclick="closeDrawer()">Close</button><div class="k" style="font-weight:600">My signature</div></div>' +
-    '<div class="how">' + (thenSend ? '<p><b>Add your signature once.</b> It goes on every receipt PDF you send.</p>' : '') +
-    '<p class="note">Sign inside the box with your finger or a stylus.</p><canvas id="sigCv" class="sigpad"></canvas>' +
-    '<div class="row" style="margin-top:10px"><button class="primary" onclick="saveSign(' + (thenSend ? 'true' : 'false') + ')">Save signature</button><button onclick="clearSign()">Clear box</button>' +
-    (mySign() ? '<button onclick="deleteSign()">Delete saved signature</button>' : '') + '</div>' +
-    (mySign() ? '<p class="note" style="margin-top:12px">Current signature (a new one replaces it):</p><img src="' + mySign() + '" style="height:60px;border:1px solid var(--b);border-radius:8px;background:#fff">' : '') + '</div>';
-  $('overlay').classList.remove('hide');
-  const cv = $('sigCv'), r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
-  cv.width = Math.max(300, r.width) * k; cv.height = 180 * k;
-  const g = cv.getContext('2d'); g.scale(k, k); g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#1f2a5a';
-  let down = false;
-  cv.dataset.ink = '0';
-  const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  cv.onpointerdown = e => { down = true; cv.dataset.ink = '1'; try { cv.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pt(e); g.beginPath(); g.moveTo(x, y); };
-  cv.onpointermove = e => { if (!down) return; const [x, y] = pt(e); g.lineTo(x, y); g.stroke(); };
-  cv.onpointerup = cv.onpointercancel = () => { down = false; };
-}
-function deleteSign() {
-  store.del('ksa_sign');
-  closeDrawer();
-  if (LAST && LAST.receipt && !$('vSlip').classList.contains('hide')) renderReceipt(LAST.it);
-}
-function clearSign() {
-  const cv = $('sigCv'), g = cv.getContext('2d');
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.restore();
-  cv.dataset.ink = '0';
-}
-function saveSign(thenSend) {
-  const cv = $('sigCv');
-  if (cv.dataset.ink !== '1') { alertNote('Sign inside the box first.'); return; }
-  store.set('ksa_sign', { name: WHO, img: cv.toDataURL('image/png') });
-  closeDrawer();
-  if (LAST && LAST.receipt && !$('vSlip').classList.contains('hide')) renderReceipt(LAST.it);
-  if (thenSend) rcptSendPdf();
-}
-function alertNote(t) { const n = $('drawer').querySelector('.how .note'); if (n) { n.textContent = t; n.style.color = 'var(--er)'; } }
-
-function rcptButtons(on) {
-  ['rcptChat', 'rcptPdf', 'rcptSign'].forEach(id => $(id).classList.toggle('hide', !on));
-  $('rcptHelp').classList.toggle('hide', !on);
-  if (on) $('rcptHelp').textContent = canShareFiles() ? 'Tap ① to open the customer\'s WhatsApp chat, come back, then tap ② and pick that chat (it will be at the top).'
-    : 'On this computer: ② downloads the PDF and opens the customer\'s WhatsApp chat. Drag the downloaded PDF into the chat.';
-}
-function canShareFiles() {
-  try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
-}
-async function rcptInfo() {
-  if (LAST.info) return LAST.info;
-  LAST.info = await call('findForPayment', TOKEN, LAST.it.ref);
-  return LAST.info;
-}
-async function rcptOpenChat() {
-  try {
-    const it = LAST.it, f = await rcptInfo();
-    const biz = INIT.business;
-    const lines = f.kind === 'adv'
-      ? ['Dear ' + f.name + ',', 'Thank you for booking with ' + biz + '! 🙏',
-         'We have received your advance of ' + rupee(it.amount) + ' for the ' + f.vehicle + '.',
-         'Advance no.: ' + f.ref + ' (please keep this for your booking)']
-      : ['Dear ' + f.name + ',', 'Thank you for booking with ' + biz + '! 🙏',
-         'We have received ' + rupee(it.amount) + ' for your ' + f.vehicle + ' (Booking A/c No. ' + f.ref + ').'];
-    waOpen(f.mobile, lines);
-  } catch (e) { $('slipMsg').textContent = errMsg(e); $('slipMsg').classList.remove('hide'); }
-}
-function loadPdfMaker() {
-  if (window.jspdf) return Promise.resolve();
-  return new Promise((res, rej) => {
-    const sc = document.createElement('script');
-    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-    sc.onload = () => res(); sc.onerror = () => rej(new Error('Could not load the PDF maker. Check the internet and try again.'));
-    document.head.appendChild(sc);
-  });
-}
-const rs = n => 'Rs. ' + Math.round(n).toLocaleString('en-IN');
-function receiptPdf(it, f) {
-  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a5' }); // 148 x 210
-  const W = 148, M = 12, brown = [139, 107, 69], ink = [43, 38, 32], soft = [125, 114, 100], line = [231, 220, 203];
-  doc.setFillColor(246, 241, 232); doc.rect(0, 0, W, 30, 'F');
-  doc.setFillColor(...brown); doc.rect(0, 30, W, 1.2, 'F');
-  doc.setTextColor(...ink); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-  doc.text(INIT.business, W / 2, 13, { align: 'center' });
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...brown);
-  doc.text('PAYMENT RECEIPT', W / 2, 21, { align: 'center', charSpace: 1.2 });
-  let y = 42;
-  doc.setFontSize(9); doc.setTextColor(...soft);
-  doc.text('Receipt no.', M, y); doc.text('Date', W - M, y, { align: 'right' });
-  y += 6; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...ink);
-  doc.text(it.receipt || '-', M, y); doc.text(it.confirmedAt || '', W - M, y, { align: 'right' });
-  // amount box
-  y += 8; doc.setFillColor(246, 241, 232); doc.setDrawColor(...line); doc.roundedRect(M, y, W - 2 * M, 24, 3, 3, 'FD');
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...soft); doc.text('Amount received', M + 5, y + 7);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...brown); doc.text(rs(it.amount), M + 5, y + 16);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...ink);
-  doc.text(doc.splitTextToSize('Rupees ' + inWords(it.amount) + ' only', W - 2 * M - 10), M + 5, y + 21);
-  y += 32;
-  const rows = [['Received from', it.name], ['Mobile', f.mobile],
-    ['Against', f.kind === 'adv' ? 'Advance booking ' + f.ref : 'Booking A/c No. ' + f.ref], ['Vehicle', f.vehicle],
-    ['Payment mode', it.mode + (it.txn ? ' (Ref. ' + it.txn + ')' : '')]];
-  if (f.kind === 'adv') rows.push(['Advance received so far', rs(f.received)]);
-  else {
-    rows.push(['On-road price', rs(f.orp)], ['Received so far', rs(f.received)]);
-    if (f.balance > 0) rows.push(['Balance due', rs(f.balance)]);
+/* ---------- Tally: text the cashier pastes while making the voucher ---------- */
+const amt2 = n => (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function tallyText(e) {
+  const lg = (CASH && CASH.ledgers) || { cash: 'Cash', bank: 'Bank' };
+  const pad = (a, b) => (a + '                                        ').slice(0, 38) + ' ' + b;
+  if (e.kind === 'cashbook') {
+    const d = dmy(e.dateIso);
+    if (e.type === 'Deposit') return ['CONTRA VOUCHER  (' + e.outlet + ')', 'Date       : ' + d, pad('Dr  ' + (e.head || lg.bank), amt2(e.amount)),
+      pad('Cr  ' + lg.cash, amt2(e.amount)), 'Narration  : Being cash deposited in ' + (e.head || 'bank') + (e.ref ? ', slip no. ' + e.ref : '') + '.'].join('\n');
+    return ['PAYMENT VOUCHER  (' + e.outlet + ')', 'Date       : ' + d, pad('Dr  ' + (e.remark || 'Expenses'), amt2(e.amount)),
+      pad('Cr  ' + lg.cash, amt2(e.amount)), 'Narration  : Being cash paid for ' + (e.remark || 'expenses') + (e.ref ? ', bill no. ' + e.ref : '') + '.'].join('\n');
   }
-  rows.forEach(([k, v], i) => {
-    doc.setDrawColor(...line); doc.line(M, y + 3, W - M, y + 3);
-    doc.setFontSize(9.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(...soft); doc.text(k, M, y);
-    doc.setTextColor(...ink); doc.setFont('helvetica', i === 0 || /Balance/.test(k) ? 'bold' : 'normal');
-    doc.text(doc.splitTextToSize(String(v || ''), 80), W - M, y, { align: 'right' });
-    y += 9;
-  });
-  if (f.kind === 'adv') {
-    y += 2; doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(...soft);
-    doc.text('Please keep the advance number ' + f.ref + '. It is used when your vehicle is booked.', M, y);
-  }
-  // signature and footer
-  y = 182;
-  const sig = mySign(it.confirmedBy);
-  if (sig) { try { doc.addImage(sig, 'PNG', W - M - 45, y - 17, 45, 15); } catch (e) {} }
-  doc.setDrawColor(...soft); doc.line(W - M - 45, y, W - M, y);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...ink);
-  doc.text('Cashier: ' + (it.confirmedBy || ''), W - M, y + 5, { align: 'right' });
-  doc.setFontSize(7.5); doc.setTextColor(...soft);
-  doc.text('Authorised signatory', W - M, y + 9.5, { align: 'right' });
-  doc.setFillColor(...brown); doc.rect(0, 200, W, 10, 'F');
-  doc.setTextColor(255, 255, 255); doc.setFontSize(8);
-  doc.text('Thank you for choosing ' + INIT.business.replace(/\.$/, '') + '. This is a computer-generated receipt.', W / 2, 206, { align: 'center' });
-  return doc.output('blob');
+  const dr = e.mode === 'Cash' ? lg.cash : lg.bank;
+  const party = e.type === 'Exchange' ? (String(e.note || '').replace(/^From\s*/, '') || 'Exchanger') : e.name + ' - ' + (e.ac ? e.ac : e.adv);
+  const d = String(e.confirmedAt || '').slice(0, 10);
+  let nar;
+  if (e.type === 'Disbursement') nar = 'Being finance disbursement ' + (e.note ? e.note.replace(/^From/, 'from') + ' ' : '') + 'received for ' + e.name + ', booking A/c No. ' + e.ac;
+  else if (e.type === 'Exchange') nar = 'Being amount received from ' + party + ' for the exchange vehicle of ' + e.name + ', booking A/c No. ' + e.ac;
+  else nar = 'Being ' + (e.ac ? 'down payment' : 'advance') + ' received from ' + e.name + ' by ' + e.mode + ' against ' + (e.ac ? 'booking A/c No. ' + e.ac : 'advance no. ' + e.adv);
+  if (e.txn) nar += ', ref. ' + e.txn;
+  return ['RECEIPT VOUCHER  (' + e.outlet + ')', 'Date       : ' + d, pad('Dr  ' + dr, amt2(e.amount)), pad('Cr  ' + party, amt2(e.amount)), 'Narration  : ' + nar + '.'].join('\n');
 }
-async function rcptSendPdf() {
-  if (!mySign(LAST.it.confirmedBy)) { openSign(true); return; }
-  try {
-    await loadPdfMaker();
-    const it = LAST.it, f = await rcptInfo();
-    const blob = receiptPdf(it, f);
-    const name = 'Receipt ' + (it.receipt || '') + ' - ' + it.name.replace(/[^A-Za-z0-9 ]/g, '') + '.pdf';
-    const file = new File([blob], name, { type: 'application/pdf' });
-    if (canShareFiles()) {
-      await navigator.share({ files: [file], title: 'Receipt ' + it.receipt });
-    } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      waOpen(f.mobile, [INIT.business, 'Your payment receipt ' + it.receipt + ' is attached.']);
-    }
-  } catch (e) {
-    if (e && e.name === 'AbortError') return; // closed the share menu
-    $('slipMsg').textContent = errMsg(e); $('slipMsg').classList.remove('hide');
-  }
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(() => fallbackCopy(t));
+  fallbackCopy(t); return Promise.resolve();
+}
+function fallbackCopy(t) {
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+}
+function showTallyFor(it) {
+  CASH.toCopy = (CASH.toCopy || []).filter(x => x.id !== it.id).concat([it]);
+  cashDrawer('Saved. Entry for Tally', '<div class="tally" style="margin-bottom:12px">' + esc(tallyText(it)) + '</div>' +
+    '<div class="row"><button class="primary" onclick="copyTally(\'' + esc(it.id) + '\', true)">Copy for Tally</button><button onclick="closeDrawer()">Later</button></div>' +
+    '<p class="note">"Later" keeps it in the Copy to Tally list.</p>');
+}
+async function copyTally(id, fromDrawer) {
+  const e = (CASH.toCopy || []).find(x => x.id === id); if (!e) return;
+  await copyText(tallyText(e));
+  CASH.toCopy = CASH.toCopy.filter(x => x.id !== id);
+  if (fromDrawer) closeDrawer();
+  renderCash();
+  $('cashErr').textContent = '';
+  quietly(() => call('markTallyCopied', TOKEN, [id])).catch(() => {});
+  toast('Copied. Paste it in Tally.');
+}
+function toast(t) {
+  let el = $('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 16px;border-radius:10px;z-index:300;font-size:15px'; document.body.appendChild(el); }
+  el.textContent = t; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
 }
 
 /* ================= OWNER DASHBOARD ================= */
 let OPIN = '', DASH = null, GROUP = 'company', METRIC = 'count', RANGE = 'today', dTimer = null;
 const PAL = ['#8b6b45', '#a3845c', '#b99b74', '#cdb492', '#7a5d3b', '#94754f', '#ab8f69', '#c2a882', '#6b5134', '#d6c2a3'];
 
+let DOUT = 'All', RAW = null;
 async function openDash() {
   $('dErr').textContent = '';
   if (!OPIN) OPIN = store.get('ksa_owner') || '';
+  if (!OPIN) { kpClear(); show('vLogin'); return; }
   if (OPIN) {
     $('dLogin').classList.add('hide'); $('dBody').classList.remove('hide'); show('vDash');
     if (!$('dFrom').value) setRange('today', true);
     try { await loadDash(); startDashTimer(); }
-    catch (e) { OPIN = ''; store.del('ksa_owner'); $('dBody').classList.add('hide'); $('dLogin').classList.remove('hide'); $('dErr').textContent = errMsg(e); show('vDash'); }
+    catch (e) { OPIN = ''; store.del('ksa_owner'); $('loginErr').textContent = errMsg(e); kpClear(); show('vLogin'); }
     return;
   }
   $('dLogin').classList.remove('hide'); $('dBody').classList.add('hide'); show('vDash');
@@ -1883,8 +1929,7 @@ function startDashTimer() {
 function dashLogout() {
   const t = OPIN; OPIN = ''; DASH = null; store.del('ksa_owner'); clearInterval(dTimer); closeDrawer();
   if (t) call('ownerLogout', t).catch(() => {});
-  $('dBody').classList.add('hide'); $('dLogin').classList.remove('hide');
-  goHome();
+  kpClear(); show('vLogin');
 }
 function setTab(t) {
   document.querySelectorAll('.dpane').forEach(x => x.classList.toggle('on', x.dataset.pane === t));
@@ -1908,7 +1953,21 @@ function setMetric(m) { METRIC = m; renderGroup(); }
 
 async function loadDash(fresh) {
   $('dSub').textContent = 'Loading…';
-  DASH = await call('getDashboard', OPIN, $('dFrom').value, $('dTo').value, !!fresh);
+  RAW = await call('getDashboard', OPIN, $('dFrom').value, $('dTo').value, !!fresh);
+  applyOutlet();
+}
+// All (default), HO or Branch: the same numbers, filtered.
+function setOutlet(o) {
+  DOUT = o;
+  document.querySelectorAll('#dOutlet button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
+  if (RAW) applyOutlet();
+}
+function applyOutlet() {
+  const f = list => DOUT === 'All' ? list : list.filter(x => (x.outlet || 'HO') === DOUT);
+  DASH = Object.assign({}, RAW, { rows: f(RAW.rows), open: f(RAW.open), advances: f(RAW.advances), openAdv: f(RAW.openAdv),
+    pendingPays: f(RAW.pendingPays), counter: f(RAW.counter) });
+  const c = RAW.cash || {}, z = { received: 0, deposited: 0, expenses: 0, inHand: 0 };
+  DASH.cashNow = DOUT === 'All' ? Object.keys(c).reduce((a, k) => { Object.keys(z).forEach(x => { a[x] += c[k][x] || 0; }); return a; }, Object.assign({}, z)) : (c[DOUT] || z);
   renderDash();
 }
 const sumOf = (list, f) => list.reduce((a, r) => a + f(r), 0);
@@ -1934,7 +1993,7 @@ function kpiCard(id, cls, label, value, sub, hint) {
 function renderDash() {
   const a = active(), all = DASH.rows;
   const range = dmy(DASH.from) + (DASH.from !== DASH.to ? ' to ' + dmy(DASH.to) : '');
-  $('dSub').textContent = 'Updated ' + DASH.updated;
+  $('dSub').textContent = (DOUT === 'All' ? 'HO + Branch' : DOUT) + ' · updated ' + DASH.updated;
   const withCost = a.filter(r => r.cost > 0);
   const k = {
     bookings: a.length, cancelled: all.length - a.length, value: sumOf(a, r => r.orp), collected: sumOf(a, r => r.paid),
@@ -1951,10 +2010,11 @@ function renderDash() {
     kpiCard('collected', 'c-green', 'Collected from customers', rupee(k.collected), 'Confirmed by the cashier') +
     kpiCard('advances', 'c-blue', 'Advance bookings', DASH.advances.filter(x => x.status !== 'Cancelled').length,
       rupee(sumOf(DASH.advances.filter(x => x.status !== 'Cancelled'), x => x.received)) + ' received') +
-    kpiCard('counter', 'c-teal', 'Cash counter takings', rupee(sumOf(DASH.counter, x => x.amount)), DASH.counter.length + ' receipts, all types') +
+    kpiCard('counter', 'c-teal', 'Cash counter takings', rupee(sumOf(DASH.counter, x => x.amount)), DASH.counter.length + ' entries, all types') +
+    kpiCard('cashnow', 'c-green', 'Cash in hand now', rupee(DASH.cashNow.inHand), 'After deposits and expenses') +
     kpiCard('disb', 'c-teal', 'Finance disbursement', rupee(k.disb), a.filter(r => r.type === 'Finance').length + ' finance cases') +
     kpiCard('exch', 'c-amber', 'Exchange value', rupee(k.exch), a.filter(r => r.exch > 0).length + ' exchanges') +
-    kpiCard('profit', 'c-purple', 'Profit', rupee(k.profit), 'DP + disbursement − ORP') +
+    kpiCard('profit', 'c-purple', 'Profit', rupee(k.profit), 'Committed DP + disbursement + exchange − ORP') +
     kpiCard('margin', 'c-pink', 'True margin', withCost.length ? rupee(k.margin) : '—', withCost.length + ' of ' + a.length + ' have dealer invoice') +
     kpiCard('disc', 'c-orange', 'Discount given', rupee(k.disc), a.filter(r => r.disc > 0).length + ' bookings') +
     kpiCard('cancelled', 'c-red', 'Cancelled', k.cancelled, 'In this period') +
@@ -2072,14 +2132,14 @@ const HOW = {
   collected: ['Collected from customers', 'c-green', 'Money the customers paid on these bookings that the cashier has confirmed (cash, UPI, card, cheque, bank), including an advance that became the booking. Money still waiting at the cash counter, exchange value and finance disbursement are not counted here.', r => r.paid],
   disb: ['Finance disbursement', 'c-teal', 'Amount the financer pays for finance bookings, as entered on the booking (or as received, once the cashier marks it).', r => r.type === 'Finance' ? r.disb : 0],
   exch: ['Exchange value', 'c-amber', 'Value given for old vehicles taken in exchange. It counts towards the customer\'s down payment.', r => r.exch],
-  profit: ['Profit', 'c-purple', 'Profit = Down payment + Disbursement − ORP, where Down payment = customer payments + exchange value.<br>A negative figure means money is still to come for that booking (customer balance or pending disbursement).', r => r.profit],
+  profit: ['Profit', 'c-purple', 'Profit = Committed DP + Disbursement + Exchange value − ORP.<br>Committed DP is the down payment the customer agreed to, whether paid yet or on credit. A negative figure means the deal was given below ORP.', r => r.profit],
   margin: ['True margin', 'c-pink', 'True margin = ORP − Dealer invoice amount (what Krishna Shri Auto pays the dealer for the vehicle).<br>Only bookings where the "Dealer Invoice Amount" column is filled in the Bookings sheet are counted. Type it there once the dealer bill comes.', r => r.cost > 0 ? r.orp - r.cost : 0, 'cost'],
   disc: ['Discount given', 'c-orange', 'Discount entered on the booking. It is already taken off the ORP.', r => r.disc],
   cancelled: ['Cancelled', 'c-red', 'Bookings in this period that the manager cancelled, with the reason given.', r => 1, 'cancel'],
   edited: ['Price changed by hand', 'c-gray', 'Bookings where the salesperson changed a price that the price list had filled in. The changed fields are listed.', r => 1, 'edited'],
   rfin: ['From financers', 'c-teal', 'Finance bookings where the disbursement is not marked as received yet (all dates). Amount = disbursement entered, or ORP − down payment if no disbursement was entered. The cashier marks it received.', finDue, 'recv'],
   rexch: ['From exchangers', 'c-amber', 'Exchange amounts not yet received from the exchanger (all dates). The cashier marks them received.', r => r.exch, 'recv'],
-  rcust: ['From customers', 'c-red', 'Balance still owed by customers (all dates), counting only money the cashier has confirmed.<br>Balance = ORP − confirmed payments − exchange − disbursement.', r => r.bal, 'recv'],
+  rcust: ['From customers', 'c-red', 'Down payment still owed by customers (all dates), including credit not yet paid.<br>Balance = Committed DP − money the cashier has confirmed.', r => r.bal, 'recv'],
   rnoch: ['Vehicle not allotted', 'c-gray', 'Bookings saved without a chassis number. Add the chassis with "Update a booking" when the vehicle comes.', r => 1, 'recvcount']
 };
 function rowsFor(id) {
@@ -2114,6 +2174,13 @@ function explain(id) {
       id === 'radv' ? 'Advances not yet turned into a full booking (all dates). The salesperson uses "Start booking from this advance" when the vehicle is decided.'
         : 'Advances taken in this period (ADV numbers), with the money the cashier has confirmed. When an advance becomes a booking, its money moves to that booking.',
       advTable(list), 'tap a row to open the advance slip');
+  }
+  if (id === 'cashnow') {
+    const c = DASH.cashNow;
+    return rawDrawer('Cash in hand now', 'c-green', rupee(c.inHand),
+      'All cash the cashier has marked received, minus cash deposited to the bank and cash expenses' + (DOUT === 'All' ? ' (HO and Branch together)' : ' (' + DOUT + ')') + '.',
+      '<table class="tbl"><tr><td>Cash received</td><td class="r">' + rupee(c.received) + '</td></tr><tr><td>Deposited to bank</td><td class="r">−' + rupee(c.deposited) +
+      '</td></tr><tr><td>Cash expenses</td><td class="r">−' + rupee(c.expenses) + '</td></tr><tr><td><b>In hand</b></td><td class="r"><b>' + rupee(c.inHand) + '</b></td></tr></table>', '');
   }
   if (id === 'counter') {
     const by = {};
