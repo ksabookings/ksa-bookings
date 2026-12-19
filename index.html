@@ -238,19 +238,6 @@
   </div>
 
   <!-- ================= SALESPERSON: WHAT TO DO ================= -->
-  <div id="vOutlet" class="hide">
-    <div class="card">
-      <h3>Which outlet is this entry for?</h3>
-      <p class="note">Everything you do now will be saved under the outlet you pick. You can switch any time.</p>
-      <div class="menu">
-        <button class="primary" style="font-size:22px;padding:22px" onclick="pickOutlet('HO')">HO</button>
-        <button class="primary" style="font-size:22px;padding:22px" onclick="pickOutlet('Branch')">Branch</button>
-      </div>
-      <div class="err" id="olErr"></div>
-      <div class="row"><button onclick="logout()">Log out</button></div>
-    </div>
-  </div>
-
   <div id="vChoose" class="hide">
     <div class="card">
       <div class="note" id="chOutlet" style="margin-bottom:8px"></div>
@@ -783,7 +770,7 @@ const L = k => (INIT.lists && INIT.lists[k]) || [];
 const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const todayIso = () => isoOf(new Date());
 const dmy = iso => iso ? iso.split('-').reverse().join('-') : '';
-const VIEWS = ['loading', 'vLogin', 'vOutlet', 'vChoose', 'vMgr', 'vStaff', 'vAdv', 'vForm', 'vSlip', 'vReprint', 'vUpdate', 'vCancel', 'vCash', 'vDash'];
+const VIEWS = ['loading', 'vLogin', 'vChoose', 'vMgr', 'vStaff', 'vAdv', 'vForm', 'vSlip', 'vReprint', 'vUpdate', 'vCancel', 'vCash', 'vDash'];
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -1099,7 +1086,7 @@ function startSession(s) {
     TOKEN = s.token; WHO = s.name; ROLE = s.role || 'Salesperson'; OUTLET = s.outlet || 'HO';
     setWho();
     if (ROLE === 'Cashier') { store.set('ksa_cash', { token: s.token, name: s.name, role: s.role, outlet: OUTLET }); openCash(); }
-    else { ADV = null; $('chAdv').value = ''; $('chErr').textContent = ''; $('olErr').textContent = ''; show('vOutlet'); }
+    else { ADV = null; $('chAdv').value = ''; $('chErr').textContent = ''; show('vChoose'); }
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (!TOKEN) return;
@@ -1109,17 +1096,8 @@ function startSession(s) {
 }
 function setWho() {
   $('who').innerHTML = esc(WHO) + ' · ' + esc(OUTLET) + (ROLE === 'Cashier' ? ' cash counter' : '') + ' · <a href="#" onclick="' + (ROLE === 'Cashier' ? 'cashLogout' : 'logout') + '();return false">Log out</a>';
-  if (ROLE !== 'Cashier') $('chOutlet').innerHTML = 'Working for <b>' + esc(OUTLET) + '</b> · <a href="#" onclick="switchOutlet();return false">Switch to ' + (OUTLET === 'HO' ? 'Branch' : 'HO') + '</a>';
+  if (ROLE !== 'Cashier') $('chOutlet').innerHTML = 'Outlet: <b>' + esc(OUTLET) + '</b>';
 }
-// Salesperson picks HO or Branch after every login.
-async function pickOutlet(o) {
-  $('olErr').textContent = '';
-  try {
-    await callRetry(null, 'chooseOutlet', TOKEN, o);
-    OUTLET = o; setWho(); show('vChoose');
-  } catch (e) { $('olErr').textContent = errMsg(e); }
-}
-function switchOutlet() { $('olErr').textContent = ''; show('vOutlet'); }
 function backToChoose() {
   if ($('vForm').classList.contains('hide') === false) saveDraft();
   ADV = null; $('chAdv').value = ''; $('chErr').textContent = '';
